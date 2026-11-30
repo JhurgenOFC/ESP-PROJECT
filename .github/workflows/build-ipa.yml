@@ -1,4 +1,4 @@
-name: Build TIPA
+name: Build IPA
 
 on:
   workflow_dispatch:
@@ -88,10 +88,9 @@ EOF
 ENT
           fi
           cd build && zip -qry ../JhurgenX.ipa Payload
-          cd .. && mv JhurgenX.ipa JhurgenX.tipa
 
-      - name: Upload TIPA
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: JhurgenX-tipa
-          path: JhurgenX.tipa
+          name: JhurgenX-ipa
+          path: JhurgenX.ipa
