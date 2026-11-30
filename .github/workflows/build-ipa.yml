@@ -18,62 +18,13 @@ jobs:
           XPROJ=$(find . -maxdepth 3 -name "*.xcodeproj" -print -quit || true)
           if [ -n "$XPROJ" ]; then
             SCHEME=$(xcodebuild -list -json -project "$XPROJ" | python3 -c "import sys, json; d=json.load(sys.stdin); p=d.get('project',{}); s=p.get('schemes') or p.get('targets') or []; print(s[0] if s else '')")
-            xcodebuild -project "$XPROJ" \
-              -scheme "$SCHEME" \
-              -sdk iphoneos \
-              -configuration Release \
-              ARCHS=arm64 \
-              ONLY_ACTIVE_ARCH=NO \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              AD_HOC_CODE_SIGNING_ALLOWED=YES \
-              -derivedDataPath build/dd
+            xcodebuild -project "$XPROJ" -scheme "$SCHEME" -sdk iphoneos -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" AD_HOC_CODE_SIGNING_ALLOWED=YES -derivedDataPath build/dd
             APP_PATH=$(find build/dd/Build/Products/Release-iphoneos -name "*.app" -print -quit)
             cp -R "$APP_PATH"/* build/Payload/JhurgenX.app/
           else
-            cat << 'EOF' > build/Payload/JhurgenX.app/Info.plist
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleDevelopmentRegion</key>
-  <string>en</string>
-  <key>CFBundleExecutable</key>
-  <string>JhurgenX</string>
-  <key>CFBundleIdentifier</key>
-  <string>com.jhurgengtc.jhurgenx</string>
-  <key>CFBundleInfoDictionaryVersion</key>
-  <string>6.0</string>
-  <key>CFBundleName</key>
-  <string>JhurgenX</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>1.0</string>
-  <key>CFBundleVersion</key>
-  <string>1</string>
-  <key>MinimumOSVersion</key>
-  <string>15.0</string>
-  <key>UIDeviceFamily</key>
-  <array>
-    <integer>1</integer>
-  </array>
-  <key>UILaunchStoryboardName</key>
-  <string>LaunchScreen</string>
-  <key>UIRequiredDeviceCapabilities</key>
-  <array>
-    <string>arm64</string>
-  </array>
-</dict>
-</plist>
-EOF
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' '<plist version="1.0"><dict><key>CFBundleDevelopmentRegion</key><string>en</string><key>CFBundleExecutable</key><string>JhurgenX</string><key>CFBundleIdentifier</key><string>com.jhurgengtc.jhurgenx</string><key>CFBundleName</key><string>JhurgenX</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>' > build/Payload/JhurgenX.app/Info.plist
             SRCS=$(find . -name "*.mm" -o -name "*.m" -o -name "*.cpp" -o -name "*.c")
-            xcrun -sdk iphoneos clang++ -arch arm64 -mios-version-min=15.0 \
-              -fobjc-arc -fmodules -std=c++17 \
-              -I. -Iesp -Iesp/Core -Iesp/drawing_view \
-              -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
-              $SRCS -o build/Payload/JhurgenX.app/JhurgenX
+            xcrun -sdk iphoneos clang++ -arch arm64 -mios-version-min=15.0 -fobjc-arc -fmodules -std=c++17 -I. -Iesp -Iesp/Core -Iesp/drawing_view -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics $SRCS -o build/Payload/JhurgenX.app/JhurgenX
             codesign -fs - build/Payload/JhurgenX.app || true
           fi
           cd build && zip -qry ../JhurgenX.ipa Payload
