@@ -11,60 +11,50 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build IPA
+
+      - name: Setup Theos and Build IPA
         run: |
           set -e
-          APP_DIR="build/Payload/JhurgenX.app"
-          STUB_DIR="build/stubs"
-          mkdir -p "$APP_DIR" "$STUB_DIR"
+          export THEOS=/opt/theos
+          if [ ! -d "$THEOS" ]; then
+            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
+          fi
+          mkdir -p "$THEOS/sdks"
+          SDK_DIR=$(find "$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs" -maxdepth 1 -name "iPhoneOS*.sdk" | head -n 1)
+          if [ -n "$SDK_DIR" ] && [ ! -e "$THEOS/sdks/iPhoneOS.sdk" ]; then
+            ln -s "$SDK_DIR" "$THEOS/sdks/iPhoneOS.sdk"
+          fi
 
-          XPROJ=$(find . -maxdepth 3 -name "*.xcodeproj" -print -quit || true)
-          if [ -n "$XPROJ" ]; then
-            SCHEME=$(xcodebuild -list -json -project "$XPROJ" | python3 -c "import sys, json; d=json.load(sys.stdin); p=d.get('project',{}); s=p.get('schemes') or p.get('targets') or []; print(s[0] if s else '')")
-            xcodebuild -project "$XPROJ" -scheme "$SCHEME" -sdk iphoneos -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" AD_HOC_CODE_SIGNING_ALLOWED=YES -derivedDataPath build/dd
-            APP_PATH=$(find build/dd/Build/Products/Release-iphoneos -name "*.app" -print -quit)
-            cp -R "$APP_PATH"/* "$APP_DIR"/
-          else
-            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' '<plist version="1.0"><dict><key>CFBundleDevelopmentRegion</key><string>en</string><key>CFBundleExecutable</key><string>JhurgenX</string><key>CFBundleIdentifier</key><string>com.jhurgengtc.jhurgenx</string><key>CFBundleName</key><string>JhurgenX</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>15.0</string><key>UIDeviceFamily</key><array><integer>1</integer></array></dict></plist>' > "$APP_DIR/Info.plist"
+          make clean package FINALPACKAGE=1
 
-            for h in rootless.h UIApplication+Private.h SBSAccessibilityWindowHostingController.h pac_helper.h UIEvent+Private.h; do
-              if [ -z "$(find . -name "$h" -print -quit)" ]; then
-                printf '%s\n' '#pragma once' '#import <Foundation/Foundation.h>' '#import <UIKit/UIKit.h>' '@interface UIApplication (Private)' '- (void)_relaunchSpringBoardNow;' '@end' '@interface UIEvent (Private)' '- (void)_setHIDEvent:(void *)event;' '@end' '@interface SBSAccessibilityWindowHostingController : UIViewController' '@end' > "$STUB_DIR/$h"
+          mkdir -p build/Payload
+          PKG_FILE=$(find . -maxdepth 3 \( -name "*.tipa" -o -name "*.ipa" -o -name "*.deb" \) | head -n 1 || true)
+          APP_FOUND=$(find . -path "./build" -prune -o -name "*.app" -print | head -n 1 || true)
+
+          if [ -n "$APP_FOUND" ]; then
+            cp -R "$APP_FOUND" build/Payload/
+          elif [ -n "$PKG_FILE" ]; then
+            if [[ "$PKG_FILE" == *.deb ]]; then
+              dpkg-deb -x "$PKG_FILE" build/deb_root
+              INNER_APP=$(find build/deb_root -name "*.app" -print -quit || true)
+              if [ -n "$INNER_APP" ]; then
+                cp -R "$INNER_APP" build/Payload/
+              else
+                cp -R build/deb_root/* build/Payload/
               fi
-            done
-
-            INC_FLAGS="-I. -I$STUB_DIR"
-            while IFS= read -r dir; do
-              INC_FLAGS="$INC_FLAGS -I$dir"
-            done < <(find . -type f \( -name "*.h" -o -name "*.hpp" \) -exec dirname {} \; | sort -u)
-
-            COMMON_FLAGS="-arch arm64 -mios-version-min=15.0 -fobjc-arc -fmodules $INC_FLAGS -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics"
-            CXX_FLAGS="-std=c++17"
-
-            OBJ_DIR="build/objs"
-            mkdir -p "$OBJ_DIR"
-            OBJS=""
-            idx=0
-
-            while IFS= read -r f; do
-              idx=$((idx + 1))
-              out="$OBJ_DIR/obj_${idx}.o"
-              xcrun -sdk iphoneos clang++ $COMMON_FLAGS $CXX_FLAGS -c "$f" -o "$out"
-              OBJS="$OBJS $out"
-            done < <(find . -path "./build" -prune -o \( -name "*.mm" -o -name "*.cpp" \) -print)
-
-            while IFS= read -r f; do
-              idx=$((idx + 1))
-              out="$OBJ_DIR/obj_${idx}.o"
-              xcrun -sdk iphoneos clang $COMMON_FLAGS -c "$f" -o "$out"
-              OBJS="$OBJS $out"
-            done < <(find . -path "./build" -prune -o \( -name "*.m" -o -name "*.c" \) -print)
-
-            xcrun -sdk iphoneos clang++ -arch arm64 -mios-version-min=15.0 -fobjc-arc -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics $OBJS -o "$APP_DIR/JhurgenX"
-            codesign -fs - "$APP_DIR" || true
+            else
+              unzip -qo "$PKG_FILE" -d build/pkg_tmp
+              INNER_APP=$(find build/pkg_tmp -name "*.app" -print -quit || true)
+              if [ -n "$INNER_APP" ]; then
+                cp -R "$INNER_APP" build/Payload/
+              else
+                cp -R build/pkg_tmp/* build/Payload/
+              fi
+            fi
           fi
 
           cd build && zip -qry ../JhurgenX.ipa Payload
+
       - uses: actions/upload-artifact@v4
         with:
           name: JhurgenX-ipa
