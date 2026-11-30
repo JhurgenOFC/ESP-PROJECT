@@ -9,16 +9,14 @@ on:
 jobs:
   build:
     runs-on: macos-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Build IPA
         run: |
+          set -e
           mkdir -p build/Payload/JhurgenX.app
-          if [ -n "$(find . -maxdepth 3 -name '*.xcodeproj' -print -quit)" ]; then
-            XPROJ=$(find . -maxdepth 3 -name '*.xcodeproj' -print -quit)
+          XPROJ=$(find . -maxdepth 3 -name "*.xcodeproj" -print -quit || true)
+          if [ -n "$XPROJ" ]; then
             SCHEME=$(xcodebuild -list -json -project "$XPROJ" | python3 -c "import sys, json; d=json.load(sys.stdin); p=d.get('project',{}); s=p.get('schemes') or p.get('targets') or []; print(s[0] if s else '')")
             xcodebuild -project "$XPROJ" \
               -scheme "$SCHEME" \
@@ -31,7 +29,7 @@ jobs:
               CODE_SIGN_IDENTITY="" \
               AD_HOC_CODE_SIGNING_ALLOWED=YES \
               -derivedDataPath build/dd
-            APP_PATH=$(find build/dd/Build/Products/Release-iphoneos -name '*.app' -print -quit)
+            APP_PATH=$(find build/dd/Build/Products/Release-iphoneos -name "*.app" -print -quit)
             cp -R "$APP_PATH"/* build/Payload/JhurgenX.app/
           else
             cat << 'EOF' > build/Payload/JhurgenX.app/Info.plist
@@ -70,27 +68,16 @@ jobs:
 </dict>
 </plist>
 EOF
-            SRCS=$(find . -name '*.mm' -o -name '*.m' -o -name '*.cpp' -o -name '*.c')
+            SRCS=$(find . -name "*.mm" -o -name "*.m" -o -name "*.cpp" -o -name "*.c")
             xcrun -sdk iphoneos clang++ -arch arm64 -mios-version-min=15.0 \
               -fobjc-arc -fmodules -std=c++17 \
               -I. -Iesp -Iesp/Core -Iesp/drawing_view \
               -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
               $SRCS -o build/Payload/JhurgenX.app/JhurgenX
-            codesign -fs - --entitlements /dev/stdin build/Payload/JhurgenX.app << 'ENT' || true
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>get-task-allow</key>
-  <true/>
-</dict>
-</plist>
-ENT
+            codesign -fs - build/Payload/JhurgenX.app || true
           fi
           cd build && zip -qry ../JhurgenX.ipa Payload
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: JhurgenX-ipa
           path: JhurgenX.ipa
