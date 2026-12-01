@@ -67,7 +67,7 @@ private enum AimbotGuardStrings {
 
     // "TELEGRAM"
     static var telegramLabel: String {
-        decode([0x1F, 0x0E, 0x07, 0x0E, 0x1C, 0x0A, 0x19, 0x06], key: 0x4B)
+        decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A)
     }
 
     // "https://t.me/Jhurgen_gtc"
@@ -78,16 +78,8 @@ private enum AimbotGuardStrings {
         ], key: 0x46)
     }
 
-    // "tg://resolve?domain=Jhurgen_gtc"
-    static var telegramSchemeURL: String {
-        decode([
-            0x32, 0x21, 0x7C, 0x69, 0x69, 0x34, 0x23, 0x35, 0x29, 0x2B, 0x34, 0x23, 0x7B, 0x22, 0x29, 0x31,
-            0x22, 0x2B, 0x2F, 0x28, 0x7B, 0x0C, 0x2E, 0x33, 0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
-        ], key: 0x46)
-    }
-
     static var allValid: Bool {
-        let items = [brand, optionTitle, packageName, openFreeFire, password, telegramLabel, telegramURL, telegramSchemeURL]
+        let items = [brand, optionTitle, packageName, openFreeFire, password, telegramLabel, telegramURL]
         return !items.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
     }
 }
@@ -449,15 +441,7 @@ struct SingleAimbotMain: View {
     }
 
     private func openTelegram() {
-        if let tgAppURL = URL(string: AimbotGuardStrings.telegramSchemeURL),
-           UIApplication.shared.canOpenURL(tgAppURL) {
-            UIApplication.shared.open(tgAppURL, options: [:]) { ok in
-                if !ok, let webURL = URL(string: AimbotGuardStrings.telegramURL) {
-                    UIApplication.shared.open(webURL, options: [:])
-                }
-            }
-        } else if let webURL = URL(string: AimbotGuardStrings.telegramURL) {
-            UIApplication.shared.open(webURL, options: [:])
-        }
+        guard let url = URL(string: AimbotGuardStrings.telegramURL) else { return }
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
     }
 }
