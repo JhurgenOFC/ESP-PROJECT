@@ -21,7 +21,7 @@ jobs:
         run: |
           xcodebuild \
             -project ThreeOneOSFive.xcodeproj \
-            -scheme ThreeOneOSFive \
+            -target 3105 \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
