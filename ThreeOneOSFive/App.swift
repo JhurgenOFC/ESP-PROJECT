@@ -4,33 +4,36 @@ import CryptoKit
 import CFNetwork
 
 enum AppIntegrityGuard {
-    // Construye "JhurgenX" en tiempo de ejecución para que no aparezca en texto plano literal
+    private static func decode(_ bytes: [UInt8], key: UInt8) -> String {
+        String(bytes: bytes.map { $0 ^ key }, encoding: .utf8) ?? ""
+    }
+
+    // "JhurgenX"
     static var brandTitle: String {
-        let xorKey: UInt8 = 0x37
-        let encoded: [UInt8] = [
-            125, 95, 66, 69, 80, 82, 89, 111
-        ]
-        let decoded = String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? ""
+        let decoded = decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
         return decoded.isEmpty ? "JhurgenX" : decoded
     }
 
     // "TELEGRAM"
     static var telegramLabel: String {
-        let xorKey: UInt8 = 0x2B
-        let encoded: [UInt8] = [
-            0x7F, 0x6E, 0x67, 0x6E, 0x7C, 0x6A, 0x79, 0x66
-        ]
-        return String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? "TELEGRAM"
+        let decoded = decode([0x1F, 0x0E, 0x07, 0x0E, 0x1C, 0x0A, 0x19, 0x06], key: 0x4B)
+        return decoded.isEmpty ? "TELEGRAM" : decoded
     }
 
     // "https://t.me/Jhurgen_gtc"
     static var telegramURL: String {
-        let xorKey: UInt8 = 0x46
-        let encoded: [UInt8] = [
+        decode([
             0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
             0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
-        ]
-        return String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? "https://t.me/Jhurgen_gtc"
+        ], key: 0x46)
+    }
+
+    // "tg://resolve?domain=Jhurgen_gtc"
+    static var telegramSchemeURL: String {
+        decode([
+            0x32, 0x21, 0x7C, 0x69, 0x69, 0x34, 0x23, 0x35, 0x29, 0x2B, 0x34, 0x23, 0x7B, 0x22, 0x29, 0x31,
+            0x22, 0x2B, 0x2F, 0x28, 0x7B, 0x0C, 0x2E, 0x33, 0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
+        ], key: 0x46)
     }
 
     static var isSupportedVersion: Bool {
@@ -56,7 +59,6 @@ enum AppIntegrityGuard {
             return
         }
 
-        // Valida cabecera Mach-O (64-bit / 32-bit / FAT)
         let b0 = data[0], b1 = data[1], b2 = data[2], b3 = data[3]
         let isMachO64 = (b0 == 0xCF && b1 == 0xFA && b2 == 0xED && b3 == 0xFE) ||
                         (b0 == 0xFE && b1 == 0xED && b2 == 0xFA && b3 == 0xCF)
@@ -542,7 +544,7 @@ struct APIKeyLoginView: View {
     }
 
     private func openTelegram() {
-        if let tgAppURL = URL(string: "tg://resolve?domain=Jhurgen_gtc"),
+        if let tgAppURL = URL(string: AppIntegrityGuard.telegramSchemeURL),
            UIApplication.shared.canOpenURL(tgAppURL) {
             UIApplication.shared.open(tgAppURL, options: [:]) { ok in
                 if !ok, let webURL = URL(string: AppIntegrityGuard.telegramURL) {
