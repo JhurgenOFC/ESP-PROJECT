@@ -35,7 +35,6 @@ private enum AimbotGuardStrings {
         decode([0x14, 0x1C, 0x18, 0x17, 0x1A, 0x01], key: 0x55)
     }
 
-    // "AIMBOT" decodificado con XOR key 0x35
     static var packageName: String {
         decode([0x74, 0x7C, 0x78, 0x77, 0x7A, 0x61], key: 0x35)
     }
@@ -51,6 +50,13 @@ private enum AimbotGuardStrings {
     static var allValid: Bool {
         let items = [brand, optionTitle, packageName, openFreeFire, password]
         return !items.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+    }
+}
+
+enum AimbotSupport {
+    static var isSupported: Bool {
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        return major >= 16 && major <= 27
     }
 }
 
@@ -139,6 +145,7 @@ struct ContentView: View {
                     )
             } else {
                 SingleAimbotMain()
+                    .preferredColorScheme(.light)
             }
         }
         .onAppear {
@@ -167,15 +174,23 @@ struct SingleAimbotMain: View {
             InvertedParticleBackground()
 
             VStack(spacing: 16) {
-                VStack(spacing: 4) {
+                VStack(spacing: 6) {
                     Text(AimbotGuardStrings.brand)
-                        .font(.system(size: 28, weight: .bold))
+                        .font(.system(size: 46, weight: .heavy))
+                        .tracking(1.2)
                         .foregroundStyle(.black)
-                    Text("iOS \(UIDevice.current.systemVersion)")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.black.opacity(0.65))
+                        .minimumScaleFactor(0.75)
+                        .lineLimit(1)
+
+                    Text(
+                        AimbotSupport.isSupported
+                            ? "SOPORTADO · iOS \(UIDevice.current.systemVersion)"
+                            : "NO SOPORTADO · iOS \(UIDevice.current.systemVersion)"
+                    )
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(AimbotSupport.isSupported ? Color.black.opacity(0.72) : Color.red.opacity(0.85))
                 }
-                .padding(.top, 24)
+                .padding(.top, 26)
 
                 Spacer()
 
@@ -189,7 +204,7 @@ struct SingleAimbotMain: View {
                         } else {
                             let label = AimbotGuardStrings.optionTitle
                             Text(isOn ? "\(label) [ON]" : label)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 17, weight: .bold))
                                 .foregroundStyle(.black)
                         }
                         Spacer()
