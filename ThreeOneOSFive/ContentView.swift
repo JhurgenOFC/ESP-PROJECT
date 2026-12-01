@@ -40,28 +40,46 @@ private enum AimbotGuardStrings {
         String(bytes: bytes.map { $0 ^ key }, encoding: .utf8) ?? ""
     }
 
+    // "JhurgenX"
     static var brand: String {
         decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
     }
 
+    // "AIMBOT"
     static var optionTitle: String {
         decode([0x14, 0x1C, 0x18, 0x17, 0x1A, 0x01], key: 0x55)
     }
 
+    // "JhurgenX" (busca JhurgenX.3105)
     static var packageName: String {
-        decode([0x74, 0x7C, 0x78, 0x77, 0x7A, 0x61], key: 0x35)
+        decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
     }
 
+    // "ABRIR FREE FIRE"
     static var openFreeFire: String {
         decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55)
     }
 
+    // "342308#"
     static var password: String {
         decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32)
     }
 
+    // "TELEGRAM"
+    static var telegramLabel: String {
+        decode([0x1E, 0x0F, 0x06, 0x0F, 0x1D, 0x0B, 0x18, 0x07], key: 0x4A)
+    }
+
+    // "https://t.me/Jhurgen_gtc"
+    static var telegramURL: String {
+        decode([
+            0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
+            0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
+        ], key: 0x46)
+    }
+
     static var allValid: Bool {
-        let items = [brand, optionTitle, packageName, openFreeFire, password]
+        let items = [brand, optionTitle, packageName, openFreeFire, password, telegramLabel, telegramURL]
         return !items.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
     }
 }
@@ -70,6 +88,29 @@ enum AimbotSupport {
     static var isSupported: Bool {
         let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         return major >= 16 && major <= 27
+    }
+}
+
+private struct TelegramPlaneIcon: View {
+    var color: Color = .black
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            Path { p in
+                p.move(to: CGPoint(x: w * 0.92, y: h * 0.14))
+                p.addLine(to: CGPoint(x: w * 0.10, y: h * 0.46))
+                p.addLine(to: CGPoint(x: w * 0.36, y: h * 0.56))
+                p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.28))
+                p.addLine(to: CGPoint(x: w * 0.45, y: h * 0.63))
+                p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.86))
+                p.addLine(to: CGPoint(x: w * 0.57, y: h * 0.72))
+                p.addLine(to: CGPoint(x: w * 0.78, y: h * 0.88))
+                p.closeSubpath()
+            }
+            .fill(color)
+        }
     }
 }
 
@@ -186,7 +227,7 @@ struct SingleAimbotMain: View {
         ZStack {
             InvertedParticleBackground()
 
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 VStack(spacing: 6) {
                     Text(AimbotGuardStrings.brand)
                         .font(.system(size: 46, weight: .heavy))
@@ -203,7 +244,7 @@ struct SingleAimbotMain: View {
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(AimbotSupport.isSupported ? Color.black.opacity(0.72) : Color.red.opacity(0.85))
                 }
-                .padding(.top, 26)
+                .padding(.top, 22)
 
                 Spacer()
 
@@ -261,11 +302,29 @@ struct SingleAimbotMain: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 16)
+                .padding(.vertical, 15)
                 .background(cardFill)
                 .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 .padding(.horizontal, 22)
-                .padding(.bottom, 20)
+
+                Button {
+                    openTelegram()
+                } label: {
+                    HStack(spacing: 10) {
+                        TelegramPlaneIcon(color: .black)
+                            .frame(width: 18, height: 18)
+                        Text(AimbotGuardStrings.telegramLabel)
+                            .font(.system(size: 13, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.black)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(cardFill)
+                    .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 18)
             }
         }
         .task { syncState() }
@@ -379,5 +438,18 @@ struct SingleAimbotMain: View {
             }
         }
         attempt(0)
+    }
+
+    private func openTelegram() {
+        if let tgAppURL = URL(string: "tg://resolve?domain=Jhurgen_gtc"),
+           UIApplication.shared.canOpenURL(tgAppURL) {
+            UIApplication.shared.open(tgAppURL, options: [:]) { ok in
+                if !ok, let webURL = URL(string: AimbotGuardStrings.telegramURL) {
+                    UIApplication.shared.open(webURL, options: [:])
+                }
+            }
+        } else if let webURL = URL(string: AimbotGuardStrings.telegramURL) {
+            UIApplication.shared.open(webURL, options: [:])
+        }
     }
 }
