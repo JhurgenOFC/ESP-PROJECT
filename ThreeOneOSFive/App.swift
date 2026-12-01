@@ -228,15 +228,46 @@ final class APIKeyManager: ObservableObject {
               !raw.isEmpty else {
             return false
         }
+
+        let now = Date()
+
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = isoFormatter.date(from: raw) {
+            return now >= d
+        }
+
+        let isoNoFrac = ISO8601DateFormatter()
+        isoNoFrac.formatOptions = [.withInternetDateTime]
+        if let d = isoNoFrac.date(from: raw) {
+            return now >= d
+        }
+
+        let localDateTime = DateFormatter()
+        localDateTime.locale = Locale(identifier: "en_US_POSIX")
+        localDateTime.timeZone = TimeZone.current
+        localDateTime.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        if let d = localDateTime.date(from: raw) {
+            return now >= d
+        }
+
+        let localShortDateTime = DateFormatter()
+        localShortDateTime.locale = Locale(identifier: "en_US_POSIX")
+        localShortDateTime.timeZone = TimeZone.current
+        localShortDateTime.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        if let d = localShortDateTime.date(from: raw) {
+            return now >= d
+        }
+
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.timeZone = TimeZone.current
         formatter.dateFormat = "yyyy-MM-dd"
         guard let expDate = formatter.date(from: raw),
               let endOfDay = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: expDate) else {
             return false
         }
-        return Date() >= endOfDay
+        return now >= endOfDay
     }
 
     func verify(key rawKey: String, silent: Bool = false) {
