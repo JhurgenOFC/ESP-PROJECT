@@ -3,59 +3,51 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ main, master ]
 
 jobs:
   build:
     runs-on: macos-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Theos and Build IPA
+      - name: Keep only AIMBOT.3105
         run: |
-          set -e
-          export THEOS=/opt/theos
-          if [ ! -d "$THEOS" ]; then
-            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
-          fi
-          mkdir -p "$THEOS/sdks"
-          SDK_DIR=$(find "$(xcode-select -p)/Platforms/iPhoneOS.platform/Developer/SDKs" -maxdepth 1 -name "iPhoneOS*.sdk" | head -n 1)
-          if [ -n "$SDK_DIR" ] && [ ! -e "$THEOS/sdks/iPhoneOS.sdk" ]; then
-            ln -s "$SDK_DIR" "$THEOS/sdks/iPhoneOS.sdk"
-          fi
+          find . -type f -name "*.3105" ! -name "AIMBOT.3105" -delete
 
-          make clean package FINALPACKAGE=1
+      - name: Build iOS App
+        run: |
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme ThreeOneOSFive \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
 
-          mkdir -p build/Payload
-          PKG_FILE=$(find . -maxdepth 3 \( -name "*.tipa" -o -name "*.ipa" -o -name "*.deb" \) | head -n 1 || true)
-          APP_FOUND=$(find . -path "./build" -prune -o -name "*.app" -print | head -n 1 || true)
+      - name: Package IPA with only AIMBOT.3105
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          cp -R "$APP_PATH" Payload/
 
-          if [ -n "$APP_FOUND" ]; then
-            cp -R "$APP_FOUND" build/Payload/
-          elif [ -n "$PKG_FILE" ]; then
-            if [[ "$PKG_FILE" == *.deb ]]; then
-              dpkg-deb -x "$PKG_FILE" build/deb_root
-              INNER_APP=$(find build/deb_root -name "*.app" -print -quit || true)
-              if [ -n "$INNER_APP" ]; then
-                cp -R "$INNER_APP" build/Payload/
-              else
-                cp -R build/deb_root/* build/Payload/
-              fi
-            else
-              unzip -qo "$PKG_FILE" -d build/pkg_tmp
-              INNER_APP=$(find build/pkg_tmp -name "*.app" -print -quit || true)
-              if [ -n "$INNER_APP" ]; then
-                cp -R "$INNER_APP" build/Payload/
-              else
-                cp -R build/pkg_tmp/* build/Payload/
-              fi
-            fi
+          APP_NAME=$(basename "$APP_PATH")
+          find "Payload/$APP_NAME" -type f -name "*.3105" ! -name "AIMBOT.3105" -delete
+
+          PATCH_SRC=$(find . -type f -name "AIMBOT.3105" ! -path "Payload/*" ! -path "build/*" | head -n 1)
+          if [ -n "$PATCH_SRC" ]; then
+            cp "$PATCH_SRC" "Payload/$APP_NAME/AIMBOT.3105"
           fi
 
-          cd build && zip -qry ../JhurgenX.ipa Payload
+          zip -r -y JhurgenX-AIMBOT.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: JhurgenX-ipa
-          path: JhurgenX.ipa
+          name: JhurgenX-AIMBOT-IPA
+          path: JhurgenX-AIMBOT.ipa
