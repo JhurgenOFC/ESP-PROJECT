@@ -35,6 +35,15 @@ jobs:
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
           cp -r "$APP_PATH" Payload/
+
+          APP_NAME=$(basename "$APP_PATH")
+          for mp3 in on.mp3 off.mp3; do
+            MP3_SRC=$(find . -type f -name "$mp3" ! -path "Payload/*" ! -path "build/*" | head -n 1)
+            if [ -n "$MP3_SRC" ]; then
+              cp "$MP3_SRC" "Payload/$APP_NAME/$mp3"
+            fi
+          done
+
           zip -qry VEEX_EXTERNAL.ipa Payload
 
       - name: Upload IPA Artifact
