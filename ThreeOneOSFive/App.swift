@@ -14,6 +14,25 @@ enum AppIntegrityGuard {
         return decoded.isEmpty ? "JhurgenX" : decoded
     }
 
+    // "TELEGRAM"
+    static var telegramLabel: String {
+        let xorKey: UInt8 = 0x2B
+        let encoded: [UInt8] = [
+            0x7F, 0x6E, 0x67, 0x6E, 0x7C, 0x6A, 0x79, 0x66
+        ]
+        return String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? "TELEGRAM"
+    }
+
+    // "https://t.me/Jhurgen_gtc"
+    static var telegramURL: String {
+        let xorKey: UInt8 = 0x46
+        let encoded: [UInt8] = [
+            0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
+            0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
+        ]
+        return String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? "https://t.me/Jhurgen_gtc"
+    }
+
     static var isSupportedVersion: Bool {
         let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         return major >= 16 && major <= 27
@@ -77,6 +96,29 @@ enum AppIntegrityGuard {
                     exit(0)
                 }
             }
+        }
+    }
+}
+
+private struct LoginTelegramPlaneIcon: View {
+    var color: Color = .black
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            Path { p in
+                p.move(to: CGPoint(x: w * 0.92, y: h * 0.14))
+                p.addLine(to: CGPoint(x: w * 0.10, y: h * 0.46))
+                p.addLine(to: CGPoint(x: w * 0.36, y: h * 0.56))
+                p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.28))
+                p.addLine(to: CGPoint(x: w * 0.45, y: h * 0.63))
+                p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.86))
+                p.addLine(to: CGPoint(x: w * 0.57, y: h * 0.72))
+                p.addLine(to: CGPoint(x: w * 0.78, y: h * 0.88))
+                p.closeSubpath()
+            }
+            .fill(color)
         }
     }
 }
@@ -470,6 +512,24 @@ struct APIKeyLoginView: View {
                 .buttonStyle(.plain)
 
                 Spacer()
+
+                Button {
+                    openTelegram()
+                } label: {
+                    HStack(spacing: 10) {
+                        LoginTelegramPlaneIcon(color: .black)
+                            .frame(width: 18, height: 18)
+                        Text(AppIntegrityGuard.telegramLabel)
+                            .font(.system(size: 13, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.black)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(cardFill)
+                    .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 18)
             }
             .padding(.horizontal, 24)
         }
@@ -478,6 +538,19 @@ struct APIKeyLoginView: View {
             if inputKey.isEmpty && !manager.savedKey.isEmpty {
                 inputKey = manager.savedKey
             }
+        }
+    }
+
+    private func openTelegram() {
+        if let tgAppURL = URL(string: "tg://resolve?domain=Jhurgen_gtc"),
+           UIApplication.shared.canOpenURL(tgAppURL) {
+            UIApplication.shared.open(tgAppURL, options: [:]) { ok in
+                if !ok, let webURL = URL(string: AppIntegrityGuard.telegramURL) {
+                    UIApplication.shared.open(webURL, options: [:])
+                }
+            }
+        } else if let webURL = URL(string: AppIntegrityGuard.telegramURL) {
+            UIApplication.shared.open(webURL, options: [:])
         }
     }
 }
