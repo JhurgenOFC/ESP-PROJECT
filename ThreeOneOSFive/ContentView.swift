@@ -14,11 +14,24 @@ enum VexxError: LocalizedError, CustomStringConvertible {
 final class VexxAudio {
     static let shared = VexxAudio()
     private var player: AVAudioPlayer?
+
     func play(_ name: String) {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.play()
+        let url = Bundle.main.url(forResource: name, withExtension: "mp3")
+            ?? Bundle.main.url(forResource: name, withExtension: "mp3", subdirectory: "voices")
+        guard let audioURL = url else { return }
+
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, options: [.mixWithOthers])
+            try session.setActive(true)
+            let audioPlayer = try AVAudioPlayer(contentsOf: audioURL)
+            audioPlayer.volume = 1.0
+            audioPlayer.prepareToPlay()
+            audioPlayer.play()
+            self.player = audioPlayer
+        } catch {
+            return
+        }
     }
 }
 
