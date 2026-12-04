@@ -20,12 +20,13 @@ enum AppIntegrityGuard {
         return decoded.isEmpty ? "TELEGRAM" : decoded
     }
 
-    // "https://t.me/Jhurgen_gtc"
+    // "https://t.me/Jhurgen_gtc" (key: 0x46)
     static var telegramURL: String {
-        decode([
-            0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
-            0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
+        let decoded = decode([
+            0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x69, 0x0C, 0x2E, 0x33,
+            0x34, 0x21, 0x23, 0x28, 0x19, 0x21, 0x32, 0x25
         ], key: 0x46)
+        return decoded.isEmpty ? "https://t.me/Jhurgen_gtc" : decoded
     }
 
     static var isSupportedVersion: Bool {
@@ -173,19 +174,31 @@ struct ThreeOneOSFiveApp: App {
 }
 
 private struct RemoteKeyEntry: Decodable {
-    let hash: String
+    let hash: String?
+    let key: String?
     let expires: String?
     let hwid: String?
+    let revoked: Bool?
+    let active: Bool?
+}
+
+private struct RemoteKeysEnvelope: Decodable {
+    let keys: [RemoteKeyEntry]?
+    let data: [RemoteKeyEntry]?
 }
 
 @MainActor
 final class APIKeyManager: ObservableObject {
+    // "https://jhurgen-xkeyss.netlify.app/keys.json" (xorKey: 0x5A)
     private static var decodedKeysURL: String {
         let xorKey: UInt8 = 0x5A
         let bytes: [UInt8] = [
-            50, 46, 46, 42, 41, 96, 117, 117, 48, 50, 47, 40, 61, 63, 52, 61,
-            46, 57, 119, 49, 63, 35, 41, 116, 52, 63, 46, 54, 51, 60, 35, 116,
-            59, 42, 42, 117, 49, 63, 35, 41, 116, 48, 41, 53, 52
+            0x32, 0x2E, 0x2E, 0x2A, 0x29, 0x60, 0x75, 0x75,
+            0x30, 0x32, 0x2F, 0x28, 0x3D, 0x3F, 0x34, 0x77,
+            0x22, 0x31, 0x3F, 0x23, 0x29, 0x29, 0x74, 0x34,
+            0x3F, 0x2E, 0x36, 0x33, 0x3C, 0x23, 0x74, 0x3B,
+            0x2A, 0x2A, 0x75, 0x31, 0x3F, 0x23, 0x29, 0x74,
+            0x30, 0x29, 0x35, 0x34
         ]
         return String(bytes: bytes.map { $0 ^ xorKey }, encoding: .utf8) ?? ""
     }
@@ -306,6 +319,51 @@ final class APIKeyManager: ObservableObject {
         return now >= endOfDay
     }
 
+    private func matchesEntry(_ entry: RemoteKeyEntry, rawKey: String, inputHash: String) -> Bool {
+        if entry.revoked == true || entry.active == false {
+            return false
+        }
+        if let h = entry.hash?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+           !h.isEmpty, h == inputHash {
+            return true
+        }
+        if let k = entry.key?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !k.isEmpty, k == rawKey {
+            return true
+        }
+        return false
+    }
+
+    private func evaluateEntry(expires: String?, hwid: String?, key: String, silent: Bool) -> Bool {
+        if isExpired(expires) {
+            if silent {
+                UserDefaults.standard.removeObject(forKey: keyStorage)
+                savedKey = ""
+            }
+            isUnlocked = false
+            statusMessage = "KEY EXPIRADA"
+            return false
+        }
+
+        if let allowedHwid = hwid?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !allowedHwid.isEmpty,
+           allowedHwid.caseInsensitiveCompare(deviceHWID) != .orderedSame {
+            if silent {
+                UserDefaults.standard.removeObject(forKey: keyStorage)
+                savedKey = ""
+            }
+            isUnlocked = false
+            statusMessage = "KEY VINCULADA A OTRO DISPOSITIVO"
+            return false
+        }
+
+        UserDefaults.standard.set(key, forKey: keyStorage)
+        savedKey = key
+        statusMessage = "ACCESO CONCEDIDO"
+        isUnlocked = true
+        return true
+    }
+
     func verify(key rawKey: String, silent: Bool = false) {
         if isProxyOrSnifferActive() {
             isUnlocked = false
@@ -338,6 +396,7 @@ final class APIKeyManager: ObservableObject {
         let inputHash = sha256Hex(key).lowercased()
 
         Task {
+            defer { self.isChecking = false }
             do {
                 let (data, response) = try await self.session.data(for: request)
                 let httpCode = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -345,58 +404,56 @@ final class APIKeyManager: ObservableObject {
                 guard (200..<300).contains(httpCode) else {
                     self.isUnlocked = false
                     self.statusMessage = "ERROR SERVIDOR (\(httpCode))"
-                    self.isChecking = false
                     return
                 }
 
-                let entries = try JSONDecoder().decode([RemoteKeyEntry].self, from: data)
+                let decoder = JSONDecoder()
 
-                guard let match = entries.first(where: {
-                    $0.hash.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == inputHash
-                }) else {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
+                if let entries = try? decoder.decode([RemoteKeyEntry].self, from: data) {
+                    guard let match = entries.first(where: {
+                        self.matchesEntry($0, rawKey: key, inputHash: inputHash)
+                    }) else {
+                        if silent {
+                            UserDefaults.standard.removeObject(forKey: self.keyStorage)
+                            self.savedKey = ""
+                        }
+                        self.isUnlocked = false
+                        self.statusMessage = "KEY INVÁLIDA O REVOCADA"
+                        return
                     }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY INVÁLIDA O REVOCADA"
-                    self.isChecking = false
+                    _ = self.evaluateEntry(expires: match.expires, hwid: match.hwid, key: key, silent: silent)
                     return
                 }
 
-                if self.isExpired(match.expires) {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
+                if let envelope = try? decoder.decode(RemoteKeysEnvelope.self, from: data) {
+                    let list = envelope.keys ?? envelope.data ?? []
+                    if !list.isEmpty {
+                        guard let match = list.first(where: {
+                            self.matchesEntry($0, rawKey: key, inputHash: inputHash)
+                        }) else {
+                            if silent {
+                                UserDefaults.standard.removeObject(forKey: self.keyStorage)
+                                self.savedKey = ""
+                            }
+                            self.isUnlocked = false
+                            self.statusMessage = "KEY INVÁLIDA O REVOCADA"
+                            return
+                        }
+                        _ = self.evaluateEntry(expires: match.expires, hwid: match.hwid, key: key, silent: silent)
+                        return
                     }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY EXPIRADA"
-                    self.isChecking = false
-                    return
                 }
 
-                if let allowedHwid = match.hwid?.trimmingCharacters(in: .whitespacesAndNewlines),
-                   !allowedHwid.isEmpty,
-                   allowedHwid.caseInsensitiveCompare(self.deviceHWID) != .orderedSame {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
-                    }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY VINCULADA A OTRO DISPOSITIVO"
-                    self.isChecking = false
-                    return
+                if silent {
+                    UserDefaults.standard.removeObject(forKey: self.keyStorage)
+                    self.savedKey = ""
                 }
-
-                UserDefaults.standard.set(key, forKey: self.keyStorage)
-                self.savedKey = key
-                self.statusMessage = "ACCESO CONCEDIDO"
-                self.isUnlocked = true
+                self.isUnlocked = false
+                self.statusMessage = "KEY INVÁLIDA O REVOCADA"
             } catch {
                 self.isUnlocked = false
                 self.statusMessage = "RED: \(error.localizedDescription)"
             }
-            self.isChecking = false
         }
     }
 
