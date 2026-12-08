@@ -40,37 +40,30 @@ private enum AimbotGuardStrings {
         String(bytes: bytes.map { $0 ^ key }, encoding: .utf8) ?? ""
     }
 
-    // "JhurgenX"
     static var brand: String {
         decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
     }
 
-    // "AIMBOT"
     static var optionTitle: String {
         decode([0x14, 0x1C, 0x18, 0x17, 0x1A, 0x01], key: 0x55)
     }
 
-    // "JhurgenX" (busca JhurgenX.3105)
     static var packageName: String {
         decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
     }
 
-    // "ABRIR FREE FIRE"
     static var openFreeFire: String {
         decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55)
     }
 
-    // "342308#"
     static var password: String {
         decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32)
     }
 
-    // "TELEGRAM"
     static var telegramLabel: String {
         decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A)
     }
 
-    // "https://t.me/Jhurgen_gtc"
     static var telegramURL: String {
         decode([
             0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
@@ -92,7 +85,7 @@ enum AimbotSupport {
 }
 
 private struct TelegramPlaneIcon: View {
-    var color: Color = .black
+    var color: Color = .red
 
     var body: some View {
         GeometryReader { geo in
@@ -114,15 +107,15 @@ private struct TelegramPlaneIcon: View {
     }
 }
 
-struct InvertedParticleBackground: View {
-    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, isWhite: Bool)] = (0..<40).map { i in
+struct RedParticleBackground: View {
+    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (
             x: CGFloat.random(in: 0...1),
             y: CGFloat.random(in: 0...1),
             vx: CGFloat.random(in: -0.0012...0.0012),
             vy: CGFloat.random(in: -0.0012...0.0012),
             size: CGFloat.random(in: 2.0...3.8),
-            isWhite: i % 4 == 0
+            bright: i % 3 == 0
         )
     }
 
@@ -132,9 +125,9 @@ struct InvertedParticleBackground: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(white: 0.94),
-                    Color(white: 0.84),
-                    Color(white: 0.74)
+                    Color.black,
+                    Color(red: 0.12, green: 0.0, blue: 0.0),
+                    Color.black
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -153,8 +146,8 @@ struct InvertedParticleBackground: View {
                             path.addLine(to: p2)
                             context.stroke(
                                 path,
-                                with: .color(Color.black.opacity((1.0 - dist / maxDist) * 0.30)),
-                                lineWidth: 0.75
+                                with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)),
+                                lineWidth: 0.8
                             )
                         }
                     }
@@ -164,9 +157,9 @@ struct InvertedParticleBackground: View {
                         width: particles[i].size,
                         height: particles[i].size
                     )
-                    let dotColor = particles[i].isWhite
-                        ? Color.white.opacity(0.92)
-                        : Color.black.opacity(0.85)
+                    let dotColor = particles[i].bright
+                        ? Color(red: 1.0, green: 0.2, blue: 0.2).opacity(0.95)
+                        : Color.red.opacity(0.85)
                     context.fill(Path(ellipseIn: rect), with: .color(dotColor))
                 }
             }
@@ -184,22 +177,78 @@ struct InvertedParticleBackground: View {
     }
 }
 
+private struct HeadTargetVisual: View {
+    let isOn: Bool
+
+    private var loadedImage: UIImage? {
+        UIImage(named: "HeadTargetOverlay")
+            ?? UIImage(named: "HeadTargetOverlay.png")
+    }
+
+    var body: some View {
+        ZStack {
+            if let uiImg = loadedImage {
+                Image(uiImage: uiImg)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image("HeadTargetOverlay")
+                    .resizable()
+                    .scaledToFit()
+            }
+
+            if isOn {
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    let h = geo.size.height
+                    ZStack {
+                        Circle()
+                            .fill(Color.red.opacity(0.24))
+                            .frame(width: w * 0.29, height: w * 0.29)
+                            .overlay(
+                                Circle()
+                                    .stroke(Color.red.opacity(0.92), lineWidth: 2)
+                            )
+                            .position(x: w * 0.54, y: h * 0.23)
+
+                        Path { path in
+                            path.move(to: CGPoint(x: w * 0.30, y: h * 0.52))
+                            path.addLine(to: CGPoint(x: w * 0.36, y: h * 0.42))
+                            path.addLine(to: CGPoint(x: w * 0.47, y: h * 0.28))
+                        }
+                        .stroke(Color.red.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    }
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+        }
+        .frame(maxHeight: 240)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2)
+        )
+        .animation(.easeInOut(duration: 0.22), value: isOn)
+    }
+}
+
 struct ContentView: View {
     @State private var blocked = false
 
     var body: some View {
         ZStack {
             if blocked {
-                Color.white
+                Color.black
                     .ignoresSafeArea()
                     .overlay(
                         Text("APP MODIFICADA")
                             .font(.system(size: 16, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.red)
                     )
             } else {
                 SingleAimbotMain()
-                    .preferredColorScheme(.light)
+                    .preferredColorScheme(.dark)
             }
         }
         .onAppear {
@@ -217,22 +266,22 @@ struct SingleAimbotMain: View {
     @State private var isBusy = false
     @State private var statusText = "LISTO"
 
-    private let dimBorder = Color.black.opacity(0.45)
-    private let activeBorder = Color.black.opacity(0.85)
-    private let cardFill = Color.white.opacity(0.55)
-    private let activeFill = Color.black.opacity(0.12)
+    private let dimBorder = Color.red.opacity(0.45)
+    private let activeBorder = Color.red.opacity(0.95)
+    private let cardFill = Color.black.opacity(0.68)
+    private let activeFill = Color.red.opacity(0.22)
     private let cacheKey = "single.aimbot.project.id"
 
     var body: some View {
         ZStack {
-            InvertedParticleBackground()
+            RedParticleBackground()
 
-            VStack(spacing: 14) {
-                VStack(spacing: 6) {
+            VStack(spacing: 12) {
+                VStack(spacing: 4) {
                     Text(AimbotGuardStrings.brand)
-                        .font(.system(size: 46, weight: .heavy))
+                        .font(.system(size: 42, weight: .heavy))
                         .tracking(1.2)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.red)
                         .minimumScaleFactor(0.75)
                         .lineLimit(1)
 
@@ -242,11 +291,12 @@ struct SingleAimbotMain: View {
                             : "NO SOPORTADO · iOS \(UIDevice.current.systemVersion)"
                     )
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(AimbotSupport.isSupported ? Color.black.opacity(0.72) : Color.red.opacity(0.85))
+                    .foregroundStyle(AimbotSupport.isSupported ? Color.red.opacity(0.8) : Color.white.opacity(0.85))
                 }
-                .padding(.top, 22)
+                .padding(.top, 14)
 
-                Spacer()
+                HeadTargetVisual(isOn: isOn)
+                    .padding(.horizontal, 22)
 
                 Button {
                     toggleAimbot()
@@ -254,17 +304,17 @@ struct SingleAimbotMain: View {
                     HStack {
                         Spacer()
                         if isBusy {
-                            ProgressView().tint(.black)
+                            ProgressView().tint(.red)
                         } else {
                             let label = AimbotGuardStrings.optionTitle
                             Text(isOn ? "\(label) [ON]" : label)
                                 .font(.system(size: 17, weight: .bold))
-                                .foregroundStyle(.black)
+                                .foregroundStyle(.white)
                         }
                         Spacer()
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 22)
+                    .padding(.vertical, 18)
                     .background(isOn ? activeFill : cardFill)
                     .overlay(Rectangle().stroke(isOn ? activeBorder : dimBorder, lineWidth: 1.5))
                 }
@@ -277,9 +327,9 @@ struct SingleAimbotMain: View {
                 } label: {
                     Text(AimbotGuardStrings.openFreeFire)
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.red)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
+                        .padding(.vertical, 16)
                         .background(cardFill)
                         .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 }
@@ -287,22 +337,20 @@ struct SingleAimbotMain: View {
                 .disabled(isBusy)
                 .padding(.horizontal, 22)
 
-                Spacer()
-
                 HStack(spacing: 10) {
                     Rectangle()
-                        .fill(isOn ? Color.black : Color.white)
+                        .fill(isOn ? Color.red : Color.black)
                         .frame(width: 9, height: 9)
-                        .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
+                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1))
                     Text(statusText)
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.white)
                         .lineLimit(2)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 15)
+                .padding(.vertical, 13)
                 .background(cardFill)
                 .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 .padding(.horizontal, 22)
@@ -311,20 +359,20 @@ struct SingleAimbotMain: View {
                     openTelegram()
                 } label: {
                     HStack(spacing: 10) {
-                        TelegramPlaneIcon(color: .black)
+                        TelegramPlaneIcon(color: .red)
                             .frame(width: 18, height: 18)
                         Text(AimbotGuardStrings.telegramLabel)
                             .font(.system(size: 13, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.red)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
+                    .padding(.vertical, 13)
                     .background(cardFill)
                     .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 22)
-                .padding(.bottom, 18)
+                .padding(.bottom, 14)
             }
         }
         .task { syncState() }
