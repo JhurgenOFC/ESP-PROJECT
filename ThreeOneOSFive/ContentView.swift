@@ -45,7 +45,7 @@ private enum AimbotGuardStrings {
     }
 
     static var optionTitle: String {
-        decode([0x14, 0x1C, 0x18, 0x17, 0x1A, 0x01], key: 0x55)
+        "HEAD"
     }
 
     static var packageName: String {
@@ -177,8 +177,10 @@ struct RedParticleBackground: View {
     }
 }
 
-private struct HeadTargetVisual: View {
+private struct HeadTargetStage: View {
     let isOn: Bool
+    let isBusy: Bool
+    let onToggle: () -> Void
 
     private var loadedImage: UIImage? {
         UIImage(named: "HeadTargetOverlay")
@@ -197,39 +199,73 @@ private struct HeadTargetVisual: View {
                     .scaledToFit()
             }
 
-            if isOn {
-                GeometryReader { geo in
-                    let w = geo.size.width
-                    let h = geo.size.height
-                    ZStack {
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+
+                let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
+                let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
+                let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
+                let lineEnd = CGPoint(x: w * 0.48, y: h * 0.23)
+
+                ZStack {
+                    Path { path in
+                        path.move(to: lineStart)
+                        path.addLine(to: lineEnd)
+                    }
+                    .stroke(
+                        isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55),
+                        style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
+                    )
+
+                    if isOn {
                         Circle()
-                            .fill(Color.red.opacity(0.24))
-                            .frame(width: w * 0.29, height: w * 0.29)
+                            .fill(Color.red.opacity(0.26))
+                            .frame(width: w * 0.21, height: w * 0.21)
                             .overlay(
                                 Circle()
-                                    .stroke(Color.red.opacity(0.92), lineWidth: 2)
+                                    .stroke(Color.red.opacity(0.95), lineWidth: 2)
                             )
-                            .position(x: w * 0.54, y: h * 0.23)
-
-                        Path { path in
-                            path.move(to: CGPoint(x: w * 0.30, y: h * 0.52))
-                            path.addLine(to: CGPoint(x: w * 0.36, y: h * 0.42))
-                            path.addLine(to: CGPoint(x: w * 0.47, y: h * 0.28))
-                        }
-                        .stroke(Color.red.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                            .position(x: w * 0.535, y: h * 0.20)
+                            .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
+
+                    Button {
+                        onToggle()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if isBusy {
+                                ProgressView()
+                                    .scaleEffect(0.75)
+                                    .tint(.red)
+                            } else {
+                                Text(isOn ? "HEAD [ON]" : "HEAD")
+                                    .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                        }
+                        .frame(width: boxSize.width, height: boxSize.height)
+                        .background(isOn ? Color.red.opacity(0.32) : Color.black.opacity(0.82))
+                        .overlay(
+                            Rectangle()
+                                .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.6), lineWidth: 1.5)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isBusy)
+                    .position(boxCenter)
                 }
-                .allowsHitTesting(false)
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
             }
+            .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 240)
+        .frame(maxHeight: 330)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2)
         )
-        .animation(.easeInOut(duration: 0.22), value: isOn)
     }
 }
 
@@ -267,16 +303,14 @@ struct SingleAimbotMain: View {
     @State private var statusText = "LISTO"
 
     private let dimBorder = Color.red.opacity(0.45)
-    private let activeBorder = Color.red.opacity(0.95)
     private let cardFill = Color.black.opacity(0.68)
-    private let activeFill = Color.red.opacity(0.22)
     private let cacheKey = "single.aimbot.project.id"
 
     var body: some View {
         ZStack {
             RedParticleBackground()
 
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 VStack(spacing: 4) {
                     Text(AimbotGuardStrings.brand)
                         .font(.system(size: 42, weight: .heavy))
@@ -295,31 +329,11 @@ struct SingleAimbotMain: View {
                 }
                 .padding(.top, 14)
 
-                HeadTargetVisual(isOn: isOn)
-                    .padding(.horizontal, 22)
-
-                Button {
-                    toggleAimbot()
-                } label: {
-                    HStack {
-                        Spacer()
-                        if isBusy {
-                            ProgressView().tint(.red)
-                        } else {
-                            let label = AimbotGuardStrings.optionTitle
-                            Text(isOn ? "\(label) [ON]" : label)
-                                .font(.system(size: 17, weight: .bold))
-                                .foregroundStyle(.white)
-                        }
-                        Spacer()
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
-                    .background(isOn ? activeFill : cardFill)
-                    .overlay(Rectangle().stroke(isOn ? activeBorder : dimBorder, lineWidth: 1.5))
-                }
-                .buttonStyle(.plain)
-                .disabled(isBusy)
+                HeadTargetStage(
+                    isOn: isOn,
+                    isBusy: isBusy,
+                    onToggle: { toggleAimbot() }
+                )
                 .padding(.horizontal, 22)
 
                 Button {
