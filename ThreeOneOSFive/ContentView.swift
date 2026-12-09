@@ -244,8 +244,8 @@ private struct HeadTargetStage: View {
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 
-                // Ajuste del centro para que caiga en los lentes
-                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.165)
+                // CENTRO EXACTO EN LOS LENTES (Ajustado)
+                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.15)
 
                 ZStack {
                     // Línea conectora del botón al objetivo
@@ -258,7 +258,7 @@ private struct HeadTargetStage: View {
                         style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
                     )
 
-                    // LINEA Y TEXTO "AIMLOCK" AL LADO DERECHO (TEXTO ARRIBA)
+                    // LINEA Y TEXTO "AIMLOCK" A LA ALTURA DE LA CABEZA (Ajustado)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK")
                             .font(.system(size: 10, weight: .regular, design: .monospaced))
@@ -269,12 +269,11 @@ private struct HeadTargetStage: View {
                             .fill(Color.red)
                             .frame(width: 50, height: 1.5)
                     }
-                    .position(x: w * 0.84, y: h * 0.22) // Posición ajustada
+                    .position(x: w * 0.84, y: h * 0.15) // Subido a la altura de la cabeza
 
                     if isOn {
                         // MIRA TÁCTICA (CROSSHAIR)
                         ZStack {
-                            // Círculo de fondo más transparente y más pequeño
                             Circle()
                                 .fill(Color.red.opacity(0.15)) 
                                 .frame(width: w * 0.18, height: w * 0.18) 
@@ -283,26 +282,23 @@ private struct HeadTargetStage: View {
                                         .stroke(Color.red.opacity(0.8), lineWidth: 1.5)
                                 )
                             
-                            // Línea Horizontal
                             Rectangle()
                                 .fill(Color.red.opacity(0.9))
                                 .frame(width: w * 0.22, height: 1.5)
                             
-                            // Línea Vertical
                             Rectangle()
                                 .fill(Color.red.opacity(0.9))
                                 .frame(width: 1.5, height: w * 0.22)
                             
-                            // Punto central
                             Circle()
                                 .fill(Color.red)
                                 .frame(width: 4, height: 4)
                             
-                            // Pequeño texto indicador
+                            // TEXTO "AIMBOT ACTIVE" AL LADO IZQUIERDO DE LA MIRA PARA NO TAPAR
                             Text("AIMBOT ACTIVE")
                                 .font(.system(size: 7, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.red)
-                                .offset(y: (w * 0.18 / 2) + 8)
+                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
                         }
                         .position(targetCenter)
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
