@@ -178,6 +178,46 @@ struct RedParticleBackground: View {
     }
 }
 
+// COMPONENTE DEL TEXTO CON EFECTO DE LUZ
+struct ShimmerText: View {
+    let text: String
+    @State private var phase: CGFloat = -1.0
+    
+    var body: some View {
+        ZStack {
+            // Texto base rojo
+            Text(text)
+                .font(.system(size: 42, weight: .heavy))
+                .tracking(1.2)
+                .foregroundStyle(.red)
+            
+            // Destello blanco que pasa por encima
+            Text(text)
+                .font(.system(size: 42, weight: .heavy))
+                .tracking(1.2)
+                .foregroundStyle(
+                    LinearGradient(
+                        gradient: Gradient(colors: [.clear, .white.opacity(0.8), .clear]),
+                        startPoint: UnitPoint(x: phase, y: 0.5),
+                        endPoint: UnitPoint(x: phase + 0.3, y: 0.5)
+                    )
+                )
+                .mask(
+                    Text(text)
+                        .font(.system(size: 42, weight: .heavy))
+                        .tracking(1.2)
+                )
+        }
+        .minimumScaleFactor(0.75)
+        .lineLimit(1)
+        .onAppear {
+            withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) {
+                phase = 1.3
+            }
+        }
+    }
+}
+
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -315,13 +355,9 @@ struct SingleAimbotMain: View {
 
             VStack(spacing: 14) {
                 VStack(spacing: 4) {
-                    // TEXTO ORIGINAL RESTAURADO
-                    Text(AimbotGuardStrings.brand)
-                        .font(.system(size: 42, weight: .heavy))
-                        .tracking(1.2)
-                        .foregroundStyle(.red)
-                        .minimumScaleFactor(0.75)
-                        .lineLimit(1)
+                    // AQUI SE USA EL TEXTO CON EFECTO DE LUZ
+                    ShimmerText(text: AimbotGuardStrings.brand)
+                        .padding(.top, 14)
 
                     Text(
                         AimbotSupport.isSupported
@@ -331,7 +367,6 @@ struct SingleAimbotMain: View {
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(AimbotSupport.isSupported ? Color.red.opacity(0.8) : Color.white.opacity(0.85))
                 }
-                .padding(.top, 14)
 
                 HeadTargetStage(
                     isOn: isOn,
