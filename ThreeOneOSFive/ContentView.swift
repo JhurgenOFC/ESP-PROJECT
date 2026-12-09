@@ -244,21 +244,24 @@ private struct HeadTargetStage: View {
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 
-                // CENTRO EXACTO EN LOS LENTES (Ajustado)
-                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.15)
+                // LA MIRA SUBE UN POCO MÁS AL CENTRO DE LOS LENTES
+                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
+                
+                // LA LÍNEA YA NO LLEGA A LA CARA, SE QUEDA EN EL CUELLO
+                let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
-                    // Línea conectora del botón al objetivo
+                    // Línea conectora del botón al cuello/hombro
                     Path { path in
                         path.move(to: lineStart)
-                        path.addLine(to: targetCenter)
+                        path.addLine(to: lineEnd)
                     }
                     .stroke(
                         isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55),
                         style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
                     )
 
-                    // LINEA Y TEXTO "AIMLOCK" A LA ALTURA DE LA CABEZA (Ajustado)
+                    // LINEA Y TEXTO "AIMLOCK" ALINEADO A LA ALTURA DE LA CABEZA
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK")
                             .font(.system(size: 10, weight: .regular, design: .monospaced))
@@ -269,7 +272,7 @@ private struct HeadTargetStage: View {
                             .fill(Color.red)
                             .frame(width: 50, height: 1.5)
                     }
-                    .position(x: w * 0.84, y: h * 0.15) // Subido a la altura de la cabeza
+                    .position(x: w * 0.84, y: h * 0.14) 
 
                     if isOn {
                         // MIRA TÁCTICA (CROSSHAIR)
@@ -294,7 +297,7 @@ private struct HeadTargetStage: View {
                                 .fill(Color.red)
                                 .frame(width: 4, height: 4)
                             
-                            // TEXTO "AIMBOT ACTIVE" AL LADO IZQUIERDO DE LA MIRA PARA NO TAPAR
+                            // TEXTO "AIMBOT ACTIVE" A LA IZQUIERDA
                             Text("AIMBOT ACTIVE")
                                 .font(.system(size: 7, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.red)
