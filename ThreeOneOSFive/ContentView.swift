@@ -244,8 +244,8 @@ private struct HeadTargetStage: View {
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 
-                // Centro exacto de la cabeza para el Crosshair
-                let targetCenter = CGPoint(x: w * 0.50, y: h * 0.19)
+                // Ajuste del centro para que caiga en los lentes
+                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.165)
 
                 ZStack {
                     // Línea conectora del botón al objetivo
@@ -258,26 +258,26 @@ private struct HeadTargetStage: View {
                         style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
                     )
 
-                    // LINEA Y TEXTO "AIMLOCK" AL LADO DERECHO (FIJO)
-                    HStack(spacing: 8) {
-                        Rectangle()
-                            .fill(Color.red)
-                            .frame(width: 45, height: 1.5)
-                        
+                    // LINEA Y TEXTO "AIMLOCK" AL LADO DERECHO (TEXTO ARRIBA)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK")
                             .font(.system(size: 10, weight: .regular, design: .monospaced))
                             .foregroundStyle(.white)
-                            .tracking(2)
+                            .tracking(3)
+                        
+                        Rectangle()
+                            .fill(Color.red)
+                            .frame(width: 50, height: 1.5)
                     }
-                    .position(x: w * 0.85, y: h * 0.25) // Posicionado en la parte derecha
+                    .position(x: w * 0.84, y: h * 0.22) // Posición ajustada
 
                     if isOn {
                         // MIRA TÁCTICA (CROSSHAIR)
                         ZStack {
-                            // Círculo de fondo más transparente
+                            // Círculo de fondo más transparente y más pequeño
                             Circle()
                                 .fill(Color.red.opacity(0.15)) 
-                                .frame(width: w * 0.22, height: w * 0.22) 
+                                .frame(width: w * 0.18, height: w * 0.18) 
                                 .overlay(
                                     Circle()
                                         .stroke(Color.red.opacity(0.8), lineWidth: 1.5)
@@ -286,23 +286,23 @@ private struct HeadTargetStage: View {
                             // Línea Horizontal
                             Rectangle()
                                 .fill(Color.red.opacity(0.9))
-                                .frame(width: w * 0.26, height: 1.5)
+                                .frame(width: w * 0.22, height: 1.5)
                             
                             // Línea Vertical
                             Rectangle()
                                 .fill(Color.red.opacity(0.9))
-                                .frame(width: 1.5, height: w * 0.26)
+                                .frame(width: 1.5, height: w * 0.22)
                             
-                            // Punto central (opcional para que se vea más preciso)
+                            // Punto central
                             Circle()
                                 .fill(Color.red)
                                 .frame(width: 4, height: 4)
                             
                             // Pequeño texto indicador
                             Text("AIMBOT ACTIVE")
-                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.red)
-                                .offset(y: (w * 0.22 / 2) + 10)
+                                .offset(y: (w * 0.18 / 2) + 8)
                         }
                         .position(targetCenter)
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
