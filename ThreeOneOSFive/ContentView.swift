@@ -243,8 +243,9 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                // Ajustado para apuntar justo al centro de la cabeza
-                let lineEnd = CGPoint(x: w * 0.54, y: h * 0.23)
+                
+                // Punto final de la línea ajustado al centro de la nueva cabeza
+                let lineEnd = CGPoint(x: w * 0.50, y: h * 0.20)
 
                 ZStack {
                     Path { path in
@@ -257,15 +258,15 @@ private struct HeadTargetStage: View {
                     )
 
                     if isOn {
-                        // CÍRCULO AJUSTADO PARA MARCAR SOLO LA CABEZA
+                        // CÍRCULO CENTRADO Y AJUSTADO AL TAMAÑO DE LA CABEZA
                         Circle()
                             .fill(Color.red.opacity(0.35)) 
-                            .frame(width: w * 0.20, height: w * 0.20) // Más pequeño
+                            .frame(width: w * 0.18, height: w * 0.18) // Reducido un poco más
                             .overlay(
                                 Circle()
                                     .stroke(Color.red.opacity(0.95), lineWidth: 2)
                             )
-                            .position(x: w * 0.54, y: h * 0.22) // Un poco más arriba
+                            .position(x: w * 0.50, y: h * 0.19) // Movido a la izquierda y arriba
                             .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
 
