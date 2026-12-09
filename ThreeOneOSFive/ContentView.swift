@@ -56,6 +56,7 @@ private enum AimbotGuardStrings {
         decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55)
     }
 
+    // Contraseña original intacta
     static var password: String {
         decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32)
     }
@@ -219,14 +220,15 @@ private struct HeadTargetStage: View {
                     )
 
                     if isOn {
+                        // CÍRCULO ROJO CLARO TRANSPARENTE QUE CUBRE TODA LA CABEZA
                         Circle()
-                            .fill(Color.red.opacity(0.26))
-                            .frame(width: w * 0.21, height: w * 0.21)
+                            .fill(Color.red.opacity(0.35)) // Rojo claro trasparente
+                            .frame(width: w * 0.26, height: w * 0.26) // Tamaño ajustado a la cabeza
                             .overlay(
                                 Circle()
-                                    .stroke(Color.red.opacity(0.95), lineWidth: 2)
+                                    .stroke(Color.red.opacity(0.95), lineWidth: 2) // Borde rojo
                             )
-                            .position(x: w * 0.535, y: h * 0.20)
+                            .position(x: w * 0.535, y: h * 0.20) // Posición exacta de la cabeza
                             .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
 
