@@ -45,7 +45,7 @@ private enum AimbotGuardStrings {
     }
 
     static var optionTitle: String {
-        "AIMBOT" // Botón dice AIMBOT
+        "AIMBOT"
     }
 
     static var packageName: String {
@@ -56,7 +56,6 @@ private enum AimbotGuardStrings {
         decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55)
     }
 
-    // Contraseña original intacta
     static var password: String {
         decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32)
     }
@@ -178,20 +177,17 @@ struct RedParticleBackground: View {
     }
 }
 
-// COMPONENTE DEL TEXTO CON EFECTO DE LUZ
 struct ShimmerText: View {
     let text: String
     @State private var phase: CGFloat = -1.0
     
     var body: some View {
         ZStack {
-            // Texto base rojo
             Text(text)
                 .font(.system(size: 42, weight: .heavy))
                 .tracking(1.2)
                 .foregroundStyle(.red)
             
-            // Destello blanco que pasa por encima
             Text(text)
                 .font(.system(size: 42, weight: .heavy))
                 .tracking(1.2)
@@ -247,7 +243,8 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let lineEnd = CGPoint(x: w * 0.48, y: h * 0.23)
+                // Ajustado para apuntar justo al centro de la cabeza
+                let lineEnd = CGPoint(x: w * 0.54, y: h * 0.23)
 
                 ZStack {
                     Path { path in
@@ -260,15 +257,15 @@ private struct HeadTargetStage: View {
                     )
 
                     if isOn {
-                        // CÍRCULO ROJO CLARO TRANSPARENTE EN LA CABEZA
+                        // CÍRCULO AJUSTADO PARA MARCAR SOLO LA CABEZA
                         Circle()
                             .fill(Color.red.opacity(0.35)) 
-                            .frame(width: w * 0.26, height: w * 0.26) 
+                            .frame(width: w * 0.20, height: w * 0.20) // Más pequeño
                             .overlay(
                                 Circle()
                                     .stroke(Color.red.opacity(0.95), lineWidth: 2)
                             )
-                            .position(x: w * 0.535, y: h * 0.20)
+                            .position(x: w * 0.54, y: h * 0.22) // Un poco más arriba
                             .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
 
@@ -281,7 +278,6 @@ private struct HeadTargetStage: View {
                                     .scaleEffect(0.75)
                                     .tint(.red)
                             } else {
-                                // TEXTO CAMBIADO A AIMBOT
                                 Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle)
                                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                                     .foregroundStyle(.white)
@@ -355,7 +351,6 @@ struct SingleAimbotMain: View {
 
             VStack(spacing: 14) {
                 VStack(spacing: 4) {
-                    // AQUI SE USA EL TEXTO CON EFECTO DE LUZ
                     ShimmerText(text: AimbotGuardStrings.brand)
                         .padding(.top, 14)
 
