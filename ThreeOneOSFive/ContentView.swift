@@ -45,7 +45,7 @@ private enum AimbotGuardStrings {
     }
 
     static var optionTitle: String {
-        "AIMBOT" // CAMBIADO DE HEAD A AIMBOT
+        "AIMBOT" // Botón dice AIMBOT
     }
 
     static var packageName: String {
@@ -178,55 +178,6 @@ struct RedParticleBackground: View {
     }
 }
 
-// TEXTO CON BRILLO TIPO GLASS
-struct ShimmerText: View {
-    let text: String
-    @State private var phase: CGFloat = -1.0
-    
-    var body: some View {
-        ZStack {
-            // Base del texto (Rojo)
-            Text(text)
-                .font(.system(size: 52, weight: .black, design: .rounded))
-                .italic()
-                .tracking(1.5)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Color(red: 0.8, green: 0.0, blue: 0.0), Color.red],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            
-            // Destello de luz
-            Text(text)
-                .font(.system(size: 52, weight: .black, design: .rounded))
-                .italic()
-                .tracking(1.5)
-                .foregroundStyle(
-                    LinearGradient(
-                        gradient: Gradient(colors: [.clear, .white.opacity(0.8), .clear]),
-                        startPoint: UnitPoint(x: phase, y: 0.5),
-                        endPoint: UnitPoint(x: phase + 0.3, y: 0.5)
-                    )
-                )
-                .mask(
-                    Text(text)
-                        .font(.system(size: 52, weight: .black, design: .rounded))
-                        .italic()
-                        .tracking(1.5)
-                )
-        }
-        .minimumScaleFactor(0.5)
-        .lineLimit(1)
-        .onAppear {
-            withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) {
-                phase = 1.3
-            }
-        }
-    }
-}
-
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -269,15 +220,15 @@ private struct HeadTargetStage: View {
                     )
 
                     if isOn {
-                        // CÍRCULO ROJO CLARO TRANSPARENTE QUE CUBRE TODA LA CABEZA
+                        // CÍRCULO ROJO CLARO TRANSPARENTE EN LA CABEZA
                         Circle()
-                            .fill(Color.red.opacity(0.35)) // Rojo claro trasparente
-                            .frame(width: w * 0.26, height: w * 0.26) // Tamaño ajustado a la cabeza
+                            .fill(Color.red.opacity(0.35)) 
+                            .frame(width: w * 0.26, height: w * 0.26) 
                             .overlay(
                                 Circle()
-                                    .stroke(Color.red.opacity(0.95), lineWidth: 2) // Borde rojo
+                                    .stroke(Color.red.opacity(0.95), lineWidth: 2)
                             )
-                            .position(x: w * 0.535, y: h * 0.20) // Posición exacta de la cabeza
+                            .position(x: w * 0.535, y: h * 0.20)
                             .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     }
 
@@ -290,7 +241,7 @@ private struct HeadTargetStage: View {
                                     .scaleEffect(0.75)
                                     .tint(.red)
                             } else {
-                                // AQUI CAMBIA EL TEXTO DEL BOTON
+                                // TEXTO CAMBIADO A AIMBOT
                                 Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle)
                                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                                     .foregroundStyle(.white)
@@ -364,9 +315,13 @@ struct SingleAimbotMain: View {
 
             VStack(spacing: 14) {
                 VStack(spacing: 4) {
-                    ShimmerText(text: AimbotGuardStrings.brand)
-                        .padding(.horizontal, 22)
-                        .padding(.top, 14)
+                    // TEXTO ORIGINAL RESTAURADO
+                    Text(AimbotGuardStrings.brand)
+                        .font(.system(size: 42, weight: .heavy))
+                        .tracking(1.2)
+                        .foregroundStyle(.red)
+                        .minimumScaleFactor(0.75)
+                        .lineLimit(1)
 
                     Text(
                         AimbotSupport.isSupported
@@ -376,6 +331,7 @@ struct SingleAimbotMain: View {
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(AimbotSupport.isSupported ? Color.red.opacity(0.8) : Color.white.opacity(0.85))
                 }
+                .padding(.top, 14)
 
                 HeadTargetStage(
                     isOn: isOn,
