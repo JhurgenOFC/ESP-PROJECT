@@ -44,10 +44,10 @@ jobs:
             fi
           done
 
-          zip -qry VEEX_EXTERNAL.ipa Payload
+          zip -qry JhurgenX.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VEEX_EXTERNAL-IPA
-          path: VEEX_EXTERNAL.ipa
+          name: JhurgenX-IPA
+          path: JhurgenX.ipa
