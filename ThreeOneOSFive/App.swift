@@ -4,12 +4,9 @@ import CryptoKit
 import CFNetwork
 
 enum AppIntegrityGuard {
-    // Construye "JhurgenX" en tiempo de ejecución para que no aparezca en texto plano literal
     static var brandTitle: String {
         let xorKey: UInt8 = 0x37
-        let encoded: [UInt8] = [
-            125, 95, 66, 69, 80, 82, 89, 111
-        ]
+        let encoded: [UInt8] = [125, 95, 66, 69, 80, 82, 89, 111]
         let decoded = String(bytes: encoded.map { $0 ^ xorKey }, encoding: .utf8) ?? ""
         return decoded.isEmpty ? "JhurgenX" : decoded
     }
@@ -18,54 +15,24 @@ enum AppIntegrityGuard {
         guard let execPath = Bundle.main.executablePath,
               FileManager.default.fileExists(atPath: execPath),
               let attrs = try? FileManager.default.attributesOfItem(atPath: execPath),
-              let fileSize = attrs[.size] as? NSNumber,
-              fileSize.intValue > 100_000,
+              let fileSize = attrs[.size] as? NSNumber, fileSize.intValue > 100_000,
               let data = try? Data(contentsOf: URL(fileURLWithPath: execPath)),
-              data.count >= 4 else {
-            presentTamperedAlertAndExit()
-            return
-        }
-
-        // Valida cabecera Mach-O (64-bit / 32-bit / FAT)
+              data.count >= 4 else { presentTamperedAlertAndExit(); return }
         let b0 = data[0], b1 = data[1], b2 = data[2], b3 = data[3]
-        let isMachO64 = (b0 == 0xCF && b1 == 0xFA && b2 == 0xED && b3 == 0xFE) ||
-                        (b0 == 0xFE && b1 == 0xED && b2 == 0xFA && b3 == 0xCF)
-        let isFatMachO = (b0 == 0xCA && b1 == 0xFE && b2 == 0xBA && b3 == 0xBE) ||
-                         (b0 == 0xBE && b1 == 0xBA && b2 == 0xFE && b3 == 0xCA)
-        let isMachO32 = (b0 == 0xCE && b1 == 0xFA && b2 == 0xED && b3 == 0xFE) ||
-                        (b0 == 0xFE && b1 == 0xED && b2 == 0xFA && b3 == 0xCE)
-
-        guard (isMachO64 || isFatMachO || isMachO32), !brandTitle.isEmpty else {
-            presentTamperedAlertAndExit()
-            return
-        }
+        let isMachO64 = (b0 == 0xCF && b1 == 0xFA && b2 == 0xED && b3 == 0xFE) || (b0 == 0xFE && b1 == 0xED && b2 == 0xFA && b3 == 0xCF)
+        let isFatMachO = (b0 == 0xCA && b1 == 0xFE && b2 == 0xBA && b3 == 0xBE) || (b0 == 0xBE && b1 == 0xBA && b2 == 0xFE && b3 == 0xCA)
+        let isMachO32 = (b0 == 0xCE && b1 == 0xFA && b2 == 0xED && b3 == 0xFE) || (b0 == 0xFE && b1 == 0xED && b2 == 0xFA && b3 == 0xCE)
+        guard (isMachO64 || isFatMachO || isMachO32), !brandTitle.isEmpty else { presentTamperedAlertAndExit(); return }
     }
 
     private static func presentTamperedAlertAndExit() {
         DispatchQueue.main.async {
-            let alert = UIAlertController(
-                title: "Error de integridad",
-                message: "Binario alterado o corrupto. Ejecución bloqueada.",
-                preferredStyle: .alert
-            )
-
-            guard let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-                  let rootVC = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController ?? scene.windows.first?.rootViewController else {
-                exit(0)
-            }
-
+            let alert = UIAlertController(title: "Error de integridad", message: "Binario alterado o corrupto. Ejecución bloqueada.", preferredStyle: .alert)
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+                  let rootVC = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController ?? scene.windows.first?.rootViewController else { exit(0) }
             var presenter = rootVC
-            while let presented = presenter.presentedViewController {
-                presenter = presented
-            }
-
-            presenter.present(alert, animated: true) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    exit(0)
-                }
-            }
+            while let presented = presenter.presentedViewController { presenter = presented }
+            presenter.present(alert, animated: true) { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { exit(0) } }
         }
     }
 }
@@ -86,18 +53,12 @@ struct ThreeOneOSFiveApp: App {
         log("app: \(AppIntegrityGuard.brandTitle) launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
-    private var language: AppLanguage {
-        AppLanguage(rawValue: languageCode) ?? .english
-    }
+    private var language: AppLanguage { AppLanguage(rawValue: languageCode) ?? .english }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if apiKeyManager.isUnlocked {
-                    ContentView()
-                } else {
-                    APIKeyLoginView(manager: apiKeyManager)
-                }
+                if apiKeyManager.isUnlocked { ContentView() } else { APIKeyLoginView(manager: apiKeyManager) }
             }
             .environmentObject(apiKeyManager)
             .environmentObject(appState)
@@ -107,28 +68,16 @@ struct ThreeOneOSFiveApp: App {
             .environmentObject(repositoryStore)
             .environment(\.appLanguage, language)
             .environment(\.locale, language.locale)
-            .onAppear {
-                AppIntegrityGuard.verifyOrBlock()
-                apiKeyManager.validateSavedKeyOnLaunch()
-                appState.detectSupport()
-            }
-            .onChange(of: scenePhase) { phase in
-                guard phase == .active else { return }
-                AppIntegrityGuard.verifyOrBlock()
-                appState.detectSupport()
-            }
-            .onOpenURL { url in
-                patchDraftCoordinator.presentImport(url)
-            }
+            .onAppear { AppIntegrityGuard.verifyOrBlock(); apiKeyManager.validateSavedKeyOnLaunch(); appState.detectSupport() }
+            .onChange(of: scenePhase) { phase in guard phase == .active else { return }; AppIntegrityGuard.verifyOrBlock(); appState.detectSupport() }
+            .onOpenURL { url in patchDraftCoordinator.presentImport(url) }
             .preferredColorScheme(.dark)
         }
     }
 }
 
 private struct RemoteKeyEntry: Decodable {
-    let hash: String
-    let expires: String?
-    let hwid: String?
+    let hash: String; let expires: String?; let hwid: String?
 }
 
 @MainActor
@@ -167,34 +116,22 @@ final class APIKeyManager: ObservableObject {
     }()
 
     var deviceHWID: String {
-        if let existing = UserDefaults.standard.string(forKey: hwidStorage), !existing.isEmpty {
-            return existing
-        }
+        if let existing = UserDefaults.standard.string(forKey: hwidStorage), !existing.isEmpty { return existing }
         let fresh = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
         UserDefaults.standard.set(fresh, forKey: hwidStorage)
         return fresh
     }
 
-    init() {
-        self.savedKey = UserDefaults.standard.string(forKey: keyStorage) ?? ""
-    }
+    init() { self.savedKey = UserDefaults.standard.string(forKey: keyStorage) ?? "" }
 
     private func isProxyOrSnifferActive() -> Bool {
-        guard let proxySettings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any] else {
-            return false
-        }
-        if let httpEnable = proxySettings[kCFNetworkProxiesHTTPEnable as String] as? Int, httpEnable == 1 {
-            return true
-        }
-        if let httpProxy = proxySettings[kCFNetworkProxiesHTTPProxy as String] as? String, !httpProxy.isEmpty {
-            return true
-        }
+        guard let proxySettings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any] else { return false }
+        if let httpEnable = proxySettings[kCFNetworkProxiesHTTPEnable as String] as? Int, httpEnable == 1 { return true }
+        if let httpProxy = proxySettings[kCFNetworkProxiesHTTPProxy as String] as? String, !httpProxy.isEmpty { return true }
         if let scoped = proxySettings["__SCOPED__"] as? [String: Any] {
             for key in scoped.keys {
                 let lower = key.lowercased()
-                if lower.contains("tap") || lower.contains("tun") || lower.contains("ppp") || lower.contains("ipsec") || lower.contains("utun") {
-                    return true
-                }
+                if lower.contains("tap") || lower.contains("tun") || lower.contains("ppp") || lower.contains("ipsec") || lower.contains("utun") { return true }
             }
         }
         return false
@@ -202,10 +139,7 @@ final class APIKeyManager: ObservableObject {
 
     func validateSavedKeyOnLaunch() {
         let trimmed = savedKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            isUnlocked = false
-            return
-        }
+        guard !trimmed.isEmpty else { isUnlocked = false; return }
         verify(key: trimmed, silent: true)
     }
 
@@ -214,117 +148,56 @@ final class APIKeyManager: ObservableObject {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    // Función isExpired actualizada para soportar minutos (ISO 8601) y Permanente (nil)
     private func isExpired(_ expiresString: String?) -> Bool {
-        guard let raw = expiresString?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
-            return false // Permanente
-        }
-        // Formato ISO 8601 completo (para minutos)
+        guard let raw = expiresString?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return false }
         let isoFormatter = ISO8601DateFormatter()
-        if let expDate = isoFormatter.date(from: raw) {
-            return Date() >= expDate
-        }
-        // Formato yyyy-MM-dd (para días)
+        if let expDate = isoFormatter.date(from: raw) { return Date() >= expDate }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "yyyy-MM-dd"
-        if let expDate = formatter.date(from: raw),
-           let endOfDay = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: expDate) {
-            return Date() >= endOfDay
-        }
+        if let expDate = formatter.date(from: raw), let endOfDay = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: expDate) { return Date() >= endOfDay }
         return false
     }
 
     func verify(key rawKey: String, silent: Bool = false) {
         if isProxyOrSnifferActive() {
-            isUnlocked = false
-            statusMessage = "DESACTIVA PROXY / VPN PARA CONTINUAR"
-            return
+            isUnlocked = false; statusMessage = "DESACTIVA PROXY / VPN PARA CONTINUAR"; return
         }
-
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else {
-            statusMessage = "ESCRIBE UNA KEY VÁLIDA"
-            return
-        }
-
+        guard !key.isEmpty else { statusMessage = "ESCRIBE UNA KEY VÁLIDA"; return }
         let cacheBuster = Int(Date().timeIntervalSince1970)
-        guard let url = URL(string: "\(Self.decodedKeysURL)?t=\(cacheBuster)") else {
-            statusMessage = "URL INVÁLIDA"
-            return
-        }
-
+        guard let url = URL(string: "\(Self.decodedKeysURL)?t=\(cacheBuster)") else { statusMessage = "URL INVÁLIDA"; return }
         isChecking = true
-        if !silent {
-            statusMessage = "VERIFICANDO LICENCIA…"
-        }
-
+        if !silent { statusMessage = "VERIFICANDO LICENCIA…" }
         var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 15
-
+        request.httpMethod = "GET"; request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 15
         let inputHash = sha256Hex(key).lowercased()
 
         Task {
             do {
                 let (data, response) = try await self.session.data(for: request)
                 let httpCode = (response as? HTTPURLResponse)?.statusCode ?? 0
-
                 guard (200..<300).contains(httpCode) else {
-                    self.isUnlocked = false
-                    self.statusMessage = "ERROR SERVIDOR (\(httpCode))"
-                    self.isChecking = false
-                    return
+                    self.isUnlocked = false; self.statusMessage = "ERROR SERVIDOR (\(httpCode))"; self.isChecking = false; return
                 }
-
                 let entries = try JSONDecoder().decode([RemoteKeyEntry].self, from: data)
-
-                guard let match = entries.first(where: {
-                    $0.hash.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == inputHash
-                }) else {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
-                    }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY INVÁLIDA O REVOCADA"
-                    self.isChecking = false
-                    return
+                guard let match = entries.first(where: { $0.hash.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == inputHash }) else {
+                    if silent { UserDefaults.standard.removeObject(forKey: self.keyStorage); self.savedKey = "" }
+                    self.isUnlocked = false; self.statusMessage = "KEY INVÁLIDA O REVOCADA"; self.isChecking = false; return
                 }
-
                 if self.isExpired(match.expires) {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
-                    }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY EXPIRADA"
-                    self.isChecking = false
-                    return
+                    if silent { UserDefaults.standard.removeObject(forKey: self.keyStorage); self.savedKey = "" }
+                    self.isUnlocked = false; self.statusMessage = "KEY EXPIRADA"; self.isChecking = false; return
                 }
-
-                if let allowedHwid = match.hwid?.trimmingCharacters(in: .whitespacesAndNewlines),
-                   !allowedHwid.isEmpty,
-                   allowedHwid.caseInsensitiveCompare(self.deviceHWID) != .orderedSame {
-                    if silent {
-                        UserDefaults.standard.removeObject(forKey: self.keyStorage)
-                        self.savedKey = ""
-                    }
-                    self.isUnlocked = false
-                    self.statusMessage = "KEY VINCULADA A OTRO DISPOSITIVO"
-                    self.isChecking = false
-                    return
+                if let allowedHwid = match.hwid?.trimmingCharacters(in: .whitespacesAndNewlines), !allowedHwid.isEmpty, allowedHwid.caseInsensitiveCompare(self.deviceHWID) != .orderedSame {
+                    if silent { UserDefaults.standard.removeObject(forKey: self.keyStorage); self.savedKey = "" }
+                    self.isUnlocked = false; self.statusMessage = "KEY VINCULADA A OTRO DISPOSITIVO"; self.isChecking = false; return
                 }
-
                 UserDefaults.standard.set(key, forKey: self.keyStorage)
-                self.savedKey = key
-                self.statusMessage = "ACCESO CONCEDIDO"
-                self.isUnlocked = true
+                self.savedKey = key; self.statusMessage = "ACCESO CONCEDIDO"; self.isUnlocked = true
             } catch {
-                self.isUnlocked = false
-                self.statusMessage = "RED: \(error.localizedDescription)"
+                self.isUnlocked = false; self.statusMessage = "RED: \(error.localizedDescription)"
             }
             self.isChecking = false
         }
@@ -332,9 +205,7 @@ final class APIKeyManager: ObservableObject {
 
     func logout() {
         UserDefaults.standard.removeObject(forKey: keyStorage)
-        savedKey = ""
-        isUnlocked = false
-        statusMessage = "SESIÓN CERRADA"
+        savedKey = ""; isUnlocked = false; statusMessage = "SESIÓN CERRADA"
     }
 }
 
@@ -344,45 +215,83 @@ struct APIKeyLoginView: View {
 
     var body: some View {
         ZStack {
-            VexxParticleBackground()
-            VStack(spacing: 24) {
+            Color.black.ignoresSafeArea()
+            LoginParticleBackdrop().ignoresSafeArea()
+            VStack(spacing: 16) {
                 Spacer()
-                GlassText(text: AppIntegrityGuard.brandTitle, size: 52)
-                Text("SISTEMA DE LICENCIAS").font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.7)).tracking(2)
-                VStack(spacing: 16) {
+                Text(AppIntegrityGuard.brandTitle)
+                    .font(.system(size: 36, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.bottom, 8)
+                VStack(spacing: 12) {
                     TextField("Pega tu key aquí", text: $inputKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled(true)
-                        .font(.system(size: 15, weight: .medium, design: .monospaced))
+                        .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .frame(height: 54)
                         .background(Color.black.opacity(0.85))
-                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 5))
+                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
                     Button { manager.verify(key: inputKey) } label: {
                         Text(manager.isChecking ? "VERIFICANDO…" : "VERIFICAR KEY")
-                            .font(.system(size: 17, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.red)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 58)
                             .background(Color.black.opacity(0.9))
-                            .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 8))
-                    }.buttonStyle(.plain).disabled(manager.isChecking).opacity(manager.isChecking ? 0.6 : 1)
-                }.padding(.horizontal, 32)
-                HStack(spacing: 10) {
-                    Rectangle().fill(manager.isUnlocked ? Color.green : Color.red).frame(width: 9, height: 9).shadow(color: manager.isUnlocked ? .green : .red, radius: 4)
-                    Text(manager.statusMessage).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white).lineLimit(3)
+                            .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(manager.isChecking)
+                    .opacity(manager.isChecking ? 0.6 : 1)
+                }
+                HStack(spacing: 8) {
+                    Rectangle().fill(manager.isUnlocked ? Color.green : Color.white).frame(width: 7, height: 7)
+                    Text(manager.statusMessage).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
                     Spacer()
-                }.padding(.horizontal, 16).padding(.vertical, 14).background(Color.black.opacity(0.85)).overlay(Rectangle().stroke(Color.red.opacity(0.8), lineWidth: 1.5).shadow(color: .red.opacity(0.6), radius: 5)).padding(.horizontal, 32)
-                Button { UIPasteboard.general.string = manager.deviceHWID; manager.statusMessage = "HWID COPIADO AL PORTAPAPELES" } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "doc.on.doc").font(.system(size: 10))
-                        Text("HWID: \(manager.deviceHWID.prefix(12))...").font(.system(size: 11, weight: .regular, design: .monospaced))
-                    }.foregroundStyle(.white.opacity(0.6))
+                }.padding(.horizontal, 14).padding(.vertical, 12).background(Color.black.opacity(0.85)).overlay(Rectangle().stroke(Color.white.opacity(0.75), lineWidth: 1))
+                Button {
+                    UIPasteboard.general.string = manager.deviceHWID
+                    manager.statusMessage = "HWID COPIADO AL PORTAPAPELES"
+                } label: {
+                    Text("HWID: \(manager.deviceHWID)").font(.system(size: 10, weight: .regular)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).truncationMode(.middle)
                 }.buttonStyle(.plain)
                 Spacer()
-            }
+            }.padding(.horizontal, 24)
         }.preferredColorScheme(.dark)
         .onAppear { if inputKey.isEmpty && !manager.savedKey.isEmpty { inputKey = manager.savedKey } }
+    }
+}
+
+private struct LoginParticleBackdrop: View {
+    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat)] = (0..<38).map { _ in
+        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 1.8...3.4))
+    }
+    private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
+    var body: some View {
+        Canvas { context, size in
+            let maxDist: CGFloat = 115
+            for i in 0..<particles.count {
+                let p1 = CGPoint(x: particles[i].x * size.width, y: particles[i].y * size.height)
+                for j in (i + 1)..<particles.count {
+                    let p2 = CGPoint(x: particles[j].x * size.width, y: particles[j].y * size.height)
+                    let dist = hypot(p1.x - p2.x, p1.y - p2.y)
+                    if dist < maxDist {
+                        var path = Path(); path.move(to: p1); path.addLine(to: p2)
+                        context.stroke(path, with: .color(.white.opacity((1.0 - dist / maxDist) * 0.28)), lineWidth: 0.7)
+                    }
+                }
+                let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
+                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.75)))
+            }
+        }
+        .onReceive(timer) { _ in
+            for i in 0..<particles.count {
+                particles[i].x += particles[i].vx; particles[i].y += particles[i].vy
+                if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
+                if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
+            }
+        }
     }
 }
 
