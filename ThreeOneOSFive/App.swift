@@ -3,6 +3,7 @@ import UIKit
 import CryptoKit
 import CFNetwork
 
+// MARK: - INTEGRIDAD
 enum AppIntegrityGuard {
     static var brandTitle: String {
         let xorKey: UInt8 = 0x37
@@ -82,7 +83,7 @@ private struct RemoteKeyEntry: Decodable {
 
 @MainActor
 final class APIKeyManager: ObservableObject {
-    // URL de Railway ofuscada con XOR (https://jhurgen-key-production.up.railway.app/keys)
+    // URL de Railway ofuscada con XOR
     private static var decodedKeysURL: String {
         let xorKey: UInt8 = 0x5A
         let bytes: [UInt8] = [
