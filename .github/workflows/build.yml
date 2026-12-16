@@ -7,22 +7,18 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 60
+    runs-on: macos-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode.app
-          xcodebuild -version
+        run: sudo xcode-select -s /Applications/Xcode.app
 
-      - name: Build .app
+      - name: Build .app (Unsigned)
         run: |
           PROJECT_FILE=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
-          echo "Project: $PROJECT_FILE"
           xcodebuild \
             -project "$PROJECT_FILE" \
             -scheme "3105" \
@@ -32,25 +28,26 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            ONLY_ACTIVE_ARCH=NO \
-            -quiet
+            ONLY_ACTIVE_ARCH=NO
 
-      - name: Package IPA
+      - name: Package .ipa
         run: |
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
           cp -r "$APP_PATH" Payload/
+
           APP_NAME=$(basename "$APP_PATH")
           for mp3 in on.mp3 off.mp3; do
             MP3_SRC=$(find . -type f -name "$mp3" ! -path "Payload/*" ! -path "build/*" | head -n 1)
-            [ -n "$MP3_SRC" ] && cp "$MP3_SRC" "Payload/$APP_NAME/$mp3"
+            if [ -n "$MP3_SRC" ]; then
+              cp "$MP3_SRC" "Payload/$APP_NAME/$mp3"
+            fi
           done
-          zip -qry VEEX_EXTERNAL.ipa Payload
-          ls -lh VEEX_EXTERNAL.ipa
 
-      - name: Upload IPA
+          zip -qry VEEX_EXTERNAL.ipa Payload
+
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: VEEX_EXTERNAL-IPA
           path: VEEX_EXTERNAL.ipa
-          retention-days: 7
