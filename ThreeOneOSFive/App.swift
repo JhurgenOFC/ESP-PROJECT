@@ -83,16 +83,9 @@ private struct RemoteKeyEntry: Decodable {
 
 @MainActor
 final class APIKeyManager: ObservableObject {
-    // URL de Railway ofuscada con XOR
+    // URL de Railway en texto plano para evitar errores
     private static var decodedKeysURL: String {
-        let xorKey: UInt8 = 0x5A
-        let bytes: [UInt8] = [
-            50, 46, 46, 42, 41, 96, 117, 117, 40, 35, 48, 38, 51, 63, 52, 118,
-            44, 63, 60, 118, 45, 51, 52, 39, 48, 38, 46, 42, 51, 52, 118, 39,
-            51, 38, 51, 46, 56, 63, 46, 46, 117, 35, 48, 38, 46, 42, 51, 52,
-            117, 52, 35, 46, 46, 117, 57, 63, 60, 41
-        ]
-        return String(bytes: bytes.map { $0 ^ xorKey }, encoding: .utf8) ?? ""
+        "https://jhurgen-key-production.up.railway.app/keys"
     }
 
     @Published var isUnlocked = false
@@ -217,58 +210,110 @@ struct APIKeyLoginView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            LoginParticleBackdrop().ignoresSafeArea()
+            RedLoginBackdrop().ignoresSafeArea()
+
             VStack(spacing: 16) {
                 Spacer()
+
                 Text(AppIntegrityGuard.brandTitle)
-                    .font(.system(size: 36, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 42, weight: .heavy))
+                    .foregroundStyle(.red)
+                    .shadow(color: .red.opacity(0.8), radius: 10)
                     .padding(.bottom, 8)
+
+                Text("SISTEMA DE LICENCIAS")
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .tracking(2)
+
                 VStack(spacing: 12) {
                     TextField("Pega tu key aquí", text: $inputKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled(true)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.system(size: 15, weight: .medium, design: .monospaced))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .frame(height: 54)
                         .background(Color.black.opacity(0.85))
-                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
+                        .overlay(
+                            Rectangle()
+                                .stroke(Color.red, lineWidth: 1.5)
+                                .shadow(color: .red.opacity(0.8), radius: 5)
+                        )
+
                     Button { manager.verify(key: inputKey) } label: {
                         Text(manager.isChecking ? "VERIFICANDO…" : "VERIFICAR KEY")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .font(.system(size: 17, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, minHeight: 58)
                             .background(Color.black.opacity(0.9))
-                            .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
+                            .overlay(
+                                Rectangle()
+                                    .stroke(Color.red, lineWidth: 1.5)
+                                    .shadow(color: .red.opacity(0.8), radius: 8)
+                            )
                     }
                     .buttonStyle(.plain)
                     .disabled(manager.isChecking)
                     .opacity(manager.isChecking ? 0.6 : 1)
                 }
+
                 HStack(spacing: 8) {
-                    Rectangle().fill(manager.isUnlocked ? Color.green : Color.white).frame(width: 7, height: 7)
-                    Text(manager.statusMessage).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
+                    Rectangle()
+                        .fill(manager.isUnlocked ? Color.green : Color.red)
+                        .frame(width: 8, height: 8)
+                        .shadow(color: manager.isUnlocked ? .green : .red, radius: 4)
+                    Text(manager.statusMessage)
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .lineLimit(3)
                     Spacer()
-                }.padding(.horizontal, 14).padding(.vertical, 12).background(Color.black.opacity(0.85)).overlay(Rectangle().stroke(Color.white.opacity(0.75), lineWidth: 1))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Color.black.opacity(0.85))
+                .overlay(
+                    Rectangle()
+                        .stroke(Color.red.opacity(0.8), lineWidth: 1.5)
+                        .shadow(color: .red.opacity(0.6), radius: 5)
+                )
+
                 Button {
                     UIPasteboard.general.string = manager.deviceHWID
                     manager.statusMessage = "HWID COPIADO AL PORTAPAPELES"
                 } label: {
-                    Text("HWID: \(manager.deviceHWID)").font(.system(size: 10, weight: .regular)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).truncationMode(.middle)
-                }.buttonStyle(.plain)
+                    Text("HWID: \(manager.deviceHWID)")
+                        .font(.system(size: 10, weight: .regular, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .buttonStyle(.plain)
+
                 Spacer()
-            }.padding(.horizontal, 24)
-        }.preferredColorScheme(.dark)
-        .onAppear { if inputKey.isEmpty && !manager.savedKey.isEmpty { inputKey = manager.savedKey } }
+            }
+            .padding(.horizontal, 24)
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if inputKey.isEmpty && !manager.savedKey.isEmpty { inputKey = manager.savedKey }
+        }
     }
 }
 
-private struct LoginParticleBackdrop: View {
+private struct RedLoginBackdrop: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat)] = (0..<38).map { _ in
-        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 1.8...3.4))
+        (
+            x: CGFloat.random(in: 0...1),
+            y: CGFloat.random(in: 0...1),
+            vx: CGFloat.random(in: -0.0012...0.0012),
+            vy: CGFloat.random(in: -0.0012...0.0012),
+            size: CGFloat.random(in: 1.8...3.4)
+        )
     }
+
     private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
+
     var body: some View {
         Canvas { context, size in
             let maxDist: CGFloat = 115
@@ -278,17 +323,29 @@ private struct LoginParticleBackdrop: View {
                     let p2 = CGPoint(x: particles[j].x * size.width, y: particles[j].y * size.height)
                     let dist = hypot(p1.x - p2.x, p1.y - p2.y)
                     if dist < maxDist {
-                        var path = Path(); path.move(to: p1); path.addLine(to: p2)
-                        context.stroke(path, with: .color(.white.opacity((1.0 - dist / maxDist) * 0.28)), lineWidth: 0.7)
+                        var path = Path()
+                        path.move(to: p1)
+                        path.addLine(to: p2)
+                        context.stroke(
+                            path,
+                            with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)),
+                            lineWidth: 0.8
+                        )
                     }
                 }
-                let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
-                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.75)))
+                let rect = CGRect(
+                    x: p1.x - particles[i].size / 2,
+                    y: p1.y - particles[i].size / 2,
+                    width: particles[i].size,
+                    height: particles[i].size
+                )
+                context.fill(Path(ellipseIn: rect), with: .color(.red.opacity(0.85)))
             }
         }
         .onReceive(timer) { _ in
             for i in 0..<particles.count {
-                particles[i].x += particles[i].vx; particles[i].y += particles[i].vy
+                particles[i].x += particles[i].vx
+                particles[i].y += particles[i].vy
                 if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
                 if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
             }
