@@ -169,7 +169,6 @@ private struct HeadTargetStage: View {
 
     var body: some View {
         ZStack {
-            // IMAGEN MÁS GRANDE Y MÁS ANCHA (solo la imagen)
             if let uiImg = loadedImage {
                 Image(uiImage: uiImg)
                     .resizable()
@@ -226,7 +225,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 460) // Cuadro un poco más alto para que quepa la imagen grande
+        .frame(maxHeight: 460)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -261,7 +260,7 @@ struct SingleAimbotMain: View {
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
                     .padding(.horizontal, 22)
 
-                Spacer(minLength: 0) // Sin espacio para subir los botones
+                Spacer(minLength: 0)
 
                 Button { openFF() } label: {
                     Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.red)
@@ -276,7 +275,7 @@ struct SingleAimbotMain: View {
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
                 .background(cardFill).overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
-                .padding(.horizontal, 22).padding(.bottom, 8) // Menos margen abajo
+                .padding(.horizontal, 22).padding(.bottom, 8)
             }
         }.task { syncState() }
     }
@@ -346,7 +345,8 @@ struct SingleAimbotMain: View {
             Bundle.main.url(forResource: name, withExtension: "3105", subdirectory: "patches"),
             Bundle.main.url(forResource: name, withExtension: "3105"),
             root.appendingPathComponent("patches/\(name).3105"),
-            root.appendingPathComponent("\(name).3105")
+            root.appendingPathComponent("\(name).3105"),
+            root.appendingPathComponent("ThreeOneOSFive/patches/\(name).3105")
         ]
         for c in candidates {
             if let url = c, fm.fileExists(atPath: url.path) { return url }
@@ -358,7 +358,12 @@ struct SingleAimbotMain: View {
         let fm = FileManager.default
         let root = Bundle.main.bundleURL
         var raw: [URL] = []
-        let dirs = [root, root.appendingPathComponent("patches"), root.appendingPathComponent("Frameworks")]
+        let dirs = [
+            root,
+            root.appendingPathComponent("patches"),
+            root.appendingPathComponent("ThreeOneOSFive/patches"),
+            root.appendingPathComponent("Frameworks")
+        ]
         for dir in dirs {
             if let list = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
                 raw += list.filter { $0.pathExtension.lowercased() == "3105" }
