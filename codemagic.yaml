@@ -33,14 +33,18 @@ workflows:
           cp -r "$APP_PATH" Payload/
           APP_NAME=$(basename "$APP_PATH")
 
-          if [ -f "patches/JhurgenX.3105" ]; then
+          # Buscar JhurgenX.3105 en cualquier parte del repo y copiarlo a la raíz del .app
+          PKG_SRC=$(find . -type f -name "JhurgenX.3105" ! -path "Payload/*" ! -path "build/*" | head -n 1)
+          if [ -n "$PKG_SRC" ]; then
+            cp "$PKG_SRC" "Payload/$APP_NAME/JhurgenX.3105"
             mkdir -p "Payload/$APP_NAME/patches"
-            cp "patches/JhurgenX.3105" "Payload/$APP_NAME/patches/JhurgenX.3105"
-            echo "✅ JhurgenX.3105 copiado a patches/"
+            cp "$PKG_SRC" "Payload/$APP_NAME/patches/JhurgenX.3105"
+            echo "✅ JhurgenX.3105 copiado a raíz y a patches/"
           else
-            echo "⚠️ No se encontró patches/JhurgenX.3105"
+            echo "⚠️ No se encontró JhurgenX.3105 en el repo"
           fi
 
+          # Copiar mp3 si existen
           for mp3 in on.mp3 off.mp3; do
             MP3_SRC=$(find . -type f -name "$mp3" ! -path "Payload/*" ! -path "build/*" | head -n 1)
             if [ -n "$MP3_SRC" ]; then
