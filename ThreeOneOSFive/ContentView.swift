@@ -169,17 +169,17 @@ private struct HeadTargetStage: View {
 
     var body: some View {
         ZStack {
-            // SOLO LA IMAGEN ESTIRADA A LOS LADOS (1.25)
+            // IMAGEN MÁS GRANDE Y MÁS ANCHA (solo la imagen)
             if let uiImg = loadedImage {
                 Image(uiImage: uiImg)
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.25, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
             } else {
                 Image("HeadTargetOverlay")
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.25, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
             }
 
             GeometryReader { geo in
@@ -226,7 +226,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 410)
+        .frame(maxHeight: 460) // Cuadro un poco más alto para que quepa la imagen grande
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -261,7 +261,7 @@ struct SingleAimbotMain: View {
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
                     .padding(.horizontal, 22)
 
-                Spacer(minLength: 0) // Antes 4, ahora 0 para subir los botones
+                Spacer(minLength: 0) // Sin espacio para subir los botones
 
                 Button { openFF() } label: {
                     Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.red)
@@ -276,7 +276,7 @@ struct SingleAimbotMain: View {
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
                 .background(cardFill).overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
-                .padding(.horizontal, 22).padding(.bottom, 10) // Antes 14, ahora 10
+                .padding(.horizontal, 22).padding(.bottom, 8) // Menos margen abajo
             }
         }.task { syncState() }
     }
