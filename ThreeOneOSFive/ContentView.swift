@@ -217,8 +217,8 @@ private struct HeadTargetStage: View {
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
         .frame(maxWidth: .infinity, maxHeight: 480)
-        // ESTIRAR HORIZONTALMENTE SIN HACERLA MÁS ALTA
-        .scaleEffect(x: 1.30, y: 1.0, anchor: .center)
+        // ESTIRADO SOLO EN LO ANCHO (más que antes, pero misma altura)
+        .scaleEffect(x: 1.38, y: 1.0, anchor: .center)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
