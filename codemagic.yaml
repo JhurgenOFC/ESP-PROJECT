@@ -5,10 +5,15 @@ workflows:
     max_build_duration: 60
     environment:
       xcode: latest
-      vars:
-        XCODE_PROJECT: "3105.xcodeproj"
-        XCODE_SCHEME: "3105"
     scripts:
+      - name: Detect project and scheme
+        script: |
+          PROJECT_FILE=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
+          echo "Proyecto encontrado: $PROJECT_FILE"
+          SCHEME=$(xcodebuild -list -project "$PROJECT_FILE" | awk '/Schemes:/{flag=1;next} flag && NF {print $1; exit}')
+          echo "Scheme encontrado: $SCHEME"
+          echo "XCODE_PROJECT=$PROJECT_FILE" >> $CM_ENV
+          echo "XCODE_SCHEME=$SCHEME" >> $CM_ENV
       - name: Build .app
         script: |
           xcodebuild \
