@@ -15,11 +15,27 @@ final class VexxAudio {
     static let shared = VexxAudio()
     private var player: AVAudioPlayer?
 
-    func play(_ name: String) {
-        let url = Bundle.main.url(forResource: name, withExtension: "mp3")
-            ?? Bundle.main.url(forResource: name, withExtension: "mp3", subdirectory: "voices")
-        guard let audioURL = url else { return }
+    private func resolveAudioURL(_ name: String) -> URL? {
+        let fm = FileManager.default
+        let root = Bundle.main.bundleURL
+        let directCandidates = [
+            Bundle.main.url(forResource: name, withExtension: "mp3", subdirectory: "voice"),
+            Bundle.main.url(forResource: name, withExtension: "mp3", subdirectory: "voices"),
+            Bundle.main.url(forResource: name, withExtension: "mp3"),
+            root.appendingPathComponent("voice/\(name).mp3"),
+            root.appendingPathComponent("voices/\(name).mp3"),
+            root.appendingPathComponent("\(name).mp3")
+        ]
+        for candidate in directCandidates { if let url = candidate, fm.fileExists(atPath: url.path) { return url } }
+        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey]) {
+            let target = "\(name.lowercased()).mp3"
+            for case let fileURL as URL in enumerator { if fileURL.lastPathComponent.lowercased() == target { return fileURL } }
+        }
+        return nil
+    }
 
+    func play(_ name: String) {
+        guard let audioURL = resolveAudioURL(name) else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, options: [.mixWithOthers])
@@ -29,9 +45,7 @@ final class VexxAudio {
             audioPlayer.prepareToPlay()
             audioPlayer.play()
             self.player = audioPlayer
-        } catch {
-            return
-        }
+        } catch { return }
     }
 }
 
@@ -40,36 +54,13 @@ private enum AimbotGuardStrings {
         String(bytes: bytes.map { $0 ^ key }, encoding: .utf8) ?? ""
     }
 
-    static var brand: String {
-        decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
-    }
-
-    static var optionTitle: String {
-        "AIMBOT"
-    }
-
-    static var packageName: String {
-        decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37)
-    }
-
-    static var openFreeFire: String {
-        decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55)
-    }
-
-    static var password: String {
-        decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32)
-    }
-
-    static var telegramLabel: String {
-        decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A)
-    }
-
-    static var telegramURL: String {
-        decode([
-            0x2E, 0x32, 0x32, 0x36, 0x35, 0x7C, 0x69, 0x69, 0x32, 0x68, 0x2B, 0x23, 0x79, 0x0C, 0x2E, 0x33,
-            0x34, 0x21, 0x23, 0x28, 0x79, 0x21, 0x32, 0x25
-        ], key: 0x46)
-    }
+    static var brand: String { decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37) }
+    static var optionTitle: String { "AIMBOT" }
+    static var packageName: String { decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37) }
+    static var openFreeFire: String { decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55) }
+    static var password: String { decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32) }
+    static var telegramLabel: String { decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A) }
+    static var telegramURL: String { "https://t.me/Jhurgen_gtc" }
 
     static var allValid: Bool {
         let items = [brand, optionTitle, packageName, openFreeFire, password, telegramLabel, telegramURL]
@@ -86,53 +77,28 @@ enum AimbotSupport {
 
 private struct TelegramPlaneIcon: View {
     var color: Color = .red
-
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
+            let w = geo.size.width; let h = geo.size.height
             Path { p in
-                p.move(to: CGPoint(x: w * 0.92, y: h * 0.14))
-                p.addLine(to: CGPoint(x: w * 0.10, y: h * 0.46))
-                p.addLine(to: CGPoint(x: w * 0.36, y: h * 0.56))
-                p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.28))
-                p.addLine(to: CGPoint(x: w * 0.45, y: h * 0.63))
-                p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.86))
-                p.addLine(to: CGPoint(x: w * 0.57, y: h * 0.72))
-                p.addLine(to: CGPoint(x: w * 0.78, y: h * 0.88))
+                p.move(to: CGPoint(x: w * 0.92, y: h * 0.14)); p.addLine(to: CGPoint(x: w * 0.10, y: h * 0.46))
+                p.addLine(to: CGPoint(x: w * 0.36, y: h * 0.56)); p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.28))
+                p.addLine(to: CGPoint(x: w * 0.45, y: h * 0.63)); p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.86))
+                p.addLine(to: CGPoint(x: w * 0.57, y: h * 0.72)); p.addLine(to: CGPoint(x: w * 0.78, y: h * 0.88))
                 p.closeSubpath()
-            }
-            .fill(color)
+            }.fill(color)
         }
     }
 }
 
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
-        (
-            x: CGFloat.random(in: 0...1),
-            y: CGFloat.random(in: 0...1),
-            vx: CGFloat.random(in: -0.0012...0.0012),
-            vy: CGFloat.random(in: -0.0012...0.0012),
-            size: CGFloat.random(in: 2.0...3.8),
-            bright: i % 3 == 0
-        )
+        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 2.0...3.8), bright: i % 3 == 0)
     }
-
     private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
-
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color.black,
-                    Color(red: 0.12, green: 0.0, blue: 0.0),
-                    Color.black
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
+            LinearGradient(colors: [Color.black, Color(red: 0.12, green: 0.0, blue: 0.0), Color.black], startPoint: .top, endPoint: .bottom)
             Canvas { context, size in
                 let maxDist: CGFloat = 115
                 for i in 0..<particles.count {
@@ -141,100 +107,71 @@ struct RedParticleBackground: View {
                         let p2 = CGPoint(x: particles[j].x * size.width, y: particles[j].y * size.height)
                         let dist = hypot(p1.x - p2.x, p1.y - p2.y)
                         if dist < maxDist {
-                            var path = Path()
-                            path.move(to: p1)
-                            path.addLine(to: p2)
-                            context.stroke(
-                                path,
-                                with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)),
-                                lineWidth: 0.8
-                            )
+                            var path = Path(); path.move(to: p1); path.addLine(to: p2)
+                            context.stroke(path, with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)), lineWidth: 0.8)
                         }
                     }
-                    let rect = CGRect(
-                        x: p1.x - particles[i].size / 2,
-                        y: p1.y - particles[i].size / 2,
-                        width: particles[i].size,
-                        height: particles[i].size
-                    )
-                    let dotColor = particles[i].bright
-                        ? Color(red: 1.0, green: 0.2, blue: 0.2).opacity(0.95)
-                        : Color.red.opacity(0.85)
+                    let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
+                    let dotColor = particles[i].bright ? Color(red: 1.0, green: 0.2, blue: 0.2).opacity(0.95) : Color.red.opacity(0.85)
                     context.fill(Path(ellipseIn: rect), with: .color(dotColor))
                 }
             }
         }
         .onReceive(timer) { _ in
             for i in 0..<particles.count {
-                particles[i].x += particles[i].vx
-                particles[i].y += particles[i].vy
+                particles[i].x += particles[i].vx; particles[i].y += particles[i].vy
                 if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
                 if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
             }
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        .ignoresSafeArea().allowsHitTesting(false)
     }
 }
 
-struct ShimmerText: View {
+struct GlassText: View {
     let text: String
+    var size: CGFloat = 42
     @State private var phase: CGFloat = -1.0
-    
     var body: some View {
         ZStack {
-            Text(text)
-                .font(.system(size: 42, weight: .heavy))
-                .tracking(1.2)
-                .foregroundStyle(.red)
-            
-            Text(text)
-                .font(.system(size: 42, weight: .heavy))
-                .tracking(1.2)
-                .foregroundStyle(
-                    LinearGradient(
-                        gradient: Gradient(colors: [.clear, .white.opacity(0.8), .clear]),
-                        startPoint: UnitPoint(x: phase, y: 0.5),
-                        endPoint: UnitPoint(x: phase + 0.3, y: 0.5)
-                    )
-                )
-                .mask(
-                    Text(text)
-                        .font(.system(size: 42, weight: .heavy))
-                        .tracking(1.2)
-                )
+            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5).foregroundStyle(Color.black).offset(x: 2, y: 2)
+            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
+                .foregroundStyle(LinearGradient(colors: [Color(red: 1.0, green: 0.3, blue: 0.3), Color(red: 0.8, green: 0.0, blue: 0.0)], startPoint: .top, endPoint: .bottom))
+            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
+                .foregroundStyle(LinearGradient(gradient: Gradient(colors: [.clear, .white.opacity(0.9), .clear]), startPoint: UnitPoint(x: phase, y: 0.5), endPoint: UnitPoint(x: phase + 0.3, y: 0.5)))
+                .mask(Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5))
         }
-        .minimumScaleFactor(0.75)
-        .lineLimit(1)
-        .onAppear {
-            withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) {
-                phase = 1.3
+        .shadow(color: Color.red.opacity(0.6), radius: 8).minimumScaleFactor(0.5).lineLimit(1)
+        .onAppear { withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) { phase = 1.3 } }
+    }
+}
+
+struct VexxHeader: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            GlassText(text: AimbotGuardStrings.brand, size: 46)
+            HStack(spacing: 6) {
+                Circle().fill(Color.green).frame(width: 6, height: 6).shadow(color: .green.opacity(0.8), radius: 4)
+                Text("SOPORTADO · iOS \(UIDevice.current.systemVersion)").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
             }
         }
     }
 }
 
+// VISTA DE LA IMAGEN ESTIRADA
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
     let onToggle: () -> Void
 
     private var loadedImage: UIImage? {
-        UIImage(named: "HeadTargetOverlay")
-            ?? UIImage(named: "HeadTargetOverlay.png")
+        UIImage(named: "HeadTargetOverlay") ?? UIImage(named: "HeadTargetOverlay.png")
     }
 
     var body: some View {
         ZStack {
-            if let uiImg = loadedImage {
-                Image(uiImage: uiImg)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                Image("HeadTargetOverlay")
-                    .resizable()
-                    .scaledToFit()
-            }
+            if let uiImg = loadedImage { Image(uiImage: uiImg).resizable().scaledToFit() }
+            else { Image("HeadTargetOverlay").resizable().scaledToFit() }
 
             GeometryReader { geo in
                 let w = geo.size.width
@@ -243,142 +180,67 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                
-                // LA MIRA SUBE UN POCO MÁS AL CENTRO DE LOS LENTES
                 let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
-                
-                // LA LÍNEA YA NO LLEGA A LA CARA, SE QUEDA EN EL CUELLO
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
-                    // Línea conectora del botón al cuello/hombro
-                    Path { path in
-                        path.move(to: lineStart)
-                        path.addLine(to: lineEnd)
-                    }
-                    .stroke(
-                        isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55),
-                        style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
-                    )
+                    Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
+                    .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
-                    // LINEA Y TEXTO "AIMLOCK" ALINEADO A LA ALTURA DE LA CABEZA
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("AIMLOCK")
-                            .font(.system(size: 10, weight: .regular, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .tracking(3)
-                        
-                        Rectangle()
-                            .fill(Color.red)
-                            .frame(width: 50, height: 1.5)
-                    }
-                    .position(x: w * 0.84, y: h * 0.14) 
+                        Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
+                        Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
+                    }.position(x: w * 0.84, y: h * 0.14)
 
                     if isOn {
-                        // MIRA TÁCTICA (CROSSHAIR)
                         ZStack {
-                            Circle()
-                                .fill(Color.red.opacity(0.15)) 
-                                .frame(width: w * 0.18, height: w * 0.18) 
-                                .overlay(
-                                    Circle()
-                                        .stroke(Color.red.opacity(0.8), lineWidth: 1.5)
-                                )
-                            
-                            Rectangle()
-                                .fill(Color.red.opacity(0.9))
-                                .frame(width: w * 0.22, height: 1.5)
-                            
-                            Rectangle()
-                                .fill(Color.red.opacity(0.9))
-                                .frame(width: 1.5, height: w * 0.22)
-                            
-                            Circle()
-                                .fill(Color.red)
-                                .frame(width: 4, height: 4)
-                            
-                            // TEXTO "AIMBOT ACTIVE" A LA IZQUIERDA
-                            Text("AIMBOT ACTIVE")
-                                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.red)
+                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
+                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
+                            Circle().fill(Color.red).frame(width: 4, height: 4)
+                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
                                 .offset(x: -(w * 0.18 / 2) - 35, y: 0)
-                        }
-                        .position(targetCenter)
-                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
 
-                    Button {
-                        onToggle()
-                    } label: {
+                    Button { onToggle() } label: {
                         HStack(spacing: 5) {
-                            if isBusy {
-                                ProgressView()
-                                    .scaleEffect(0.75)
-                                    .tint(.red)
-                            } else {
-                                Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle)
-                                    .font(.system(size: 11, weight: .heavy, design: .monospaced))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                            }
+                            if isBusy { ProgressView().scaleEffect(0.75).tint(.red) }
+                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
                         .background(isOn ? Color.red.opacity(0.32) : Color.black.opacity(0.82))
-                        .overlay(
-                            Rectangle()
-                                .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.6), lineWidth: 1.5)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isBusy)
-                    .position(boxCenter)
+                        .overlay(Rectangle().stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.6), lineWidth: 1.5))
+                    }.buttonStyle(.plain).disabled(isBusy).position(boxCenter)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 330)
+        // AQUI LOS AJUSTES DE TAMAÑO (ESTIRADO HACIA ARRIBA Y LADOS)
+        .frame(maxWidth: .infinity, maxHeight: 480) // antes 330, ahora más alto
+        .scaleEffect(1.06, anchor: .top) // estira hacia arriba y lados
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2)
-        )
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
 }
 
 struct ContentView: View {
     @State private var blocked = false
-
     var body: some View {
         ZStack {
-            if blocked {
-                Color.black
-                    .ignoresSafeArea()
-                    .overlay(
-                        Text("APP MODIFICADA")
-                            .font(.system(size: 16, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.red)
-                    )
-            } else {
-                SingleAimbotMain()
-                    .preferredColorScheme(.dark)
-            }
+            if blocked { Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.red)) }
+            else { SingleAimbotMain().preferredColorScheme(.dark) }
         }
-        .onAppear {
-            if !AimbotGuardStrings.allValid {
-                blocked = true
-            }
-        }
+        .onAppear { if !AimbotGuardStrings.allValid { blocked = true } }
     }
 }
 
 struct SingleAimbotMain: View {
     @EnvironmentObject private var store: PatchProjectStore
-
     @State private var isOn = false
     @State private var isBusy = false
     @State private var statusText = "LISTO"
-
     private let dimBorder = Color.red.opacity(0.45)
     private let cardFill = Color.black.opacity(0.68)
     private let cacheKey = "single.aimbot.project.id"
@@ -386,176 +248,81 @@ struct SingleAimbotMain: View {
     var body: some View {
         ZStack {
             RedParticleBackground()
+            VStack(spacing: 10) { // antes 14, ahora más compacto para subir la imagen
+                VexxHeader().padding(.top, 8) // antes 14
 
-            VStack(spacing: 14) {
-                VStack(spacing: 4) {
-                    ShimmerText(text: AimbotGuardStrings.brand)
-                        .padding(.top, 14)
+                HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
+                    .padding(.horizontal, 8) // antes 22, ahora más ancho
+                    .padding(.top, -8) // sube un poco la imagen
 
-                    Text(
-                        AimbotSupport.isSupported
-                            ? "SOPORTADO · iOS \(UIDevice.current.systemVersion)"
-                            : "NO SOPORTADO · iOS \(UIDevice.current.systemVersion)"
-                    )
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(AimbotSupport.isSupported ? Color.red.opacity(0.8) : Color.white.opacity(0.85))
-                }
+                Spacer(minLength: 2)
 
-                HeadTargetStage(
-                    isOn: isOn,
-                    isBusy: isBusy,
-                    onToggle: { toggleAimbot() }
-                )
-                .padding(.horizontal, 22)
-
-                Button {
-                    openFF()
-                } label: {
-                    Text(AimbotGuardStrings.openFreeFire)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(cardFill)
-                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
-                }
-                .buttonStyle(.plain)
-                .disabled(isBusy)
-                .padding(.horizontal, 22)
+                Button { openFF() } label: {
+                    Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.red)
+                        .frame(maxWidth: .infinity).padding(.vertical, 16).background(cardFill)
+                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5).shadow(color: .red.opacity(0.5), radius: 5))
+                }.buttonStyle(.plain).disabled(isBusy).padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
-                    Rectangle()
-                        .fill(isOn ? Color.red : Color.black)
-                        .frame(width: 9, height: 9)
-                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1))
-                    Text(statusText)
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
+                    Rectangle().fill(isOn ? Color.red : Color.black).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.red, lineWidth: 1))
+                    Text(statusText).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white).lineLimit(2)
                     Spacer()
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                .background(cardFill)
-                .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
-                .padding(.horizontal, 22)
-
-                Button {
-                    openTelegram()
-                } label: {
-                    HStack(spacing: 10) {
-                        TelegramPlaneIcon(color: .red)
-                            .frame(width: 18, height: 18)
-                        Text(AimbotGuardStrings.telegramLabel)
-                            .font(.system(size: 13, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.red)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(cardFill)
-                    .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 22)
-                .padding(.bottom, 14)
+                .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
+                .background(cardFill).overlay(Rectangle().stroke(Color.red.opacity(0.8), lineWidth: 1.5).shadow(color: .red.opacity(0.6), radius: 5))
+                .padding(.horizontal, 22).padding(.bottom, 14)
             }
-        }
-        .task { syncState() }
+        }.task { syncState() }
     }
 
-    private func norm(_ s: String) -> String {
-        s.lowercased().filter { $0.isLetter || $0.isNumber }
-    }
+    private func norm(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
 
     private func findItem() -> PatchLibraryItem? {
-        if let raw = UserDefaults.standard.string(forKey: cacheKey),
-           let id = UUID(uuidString: raw),
-           let hit = store.items.first(where: { $0.id == id }) {
-            return hit
-        }
+        if let raw = UserDefaults.standard.string(forKey: cacheKey), let id = UUID(uuidString: raw), let hit = store.items.first(where: { $0.id == id }) { return hit }
         let target = norm(AimbotGuardStrings.packageName)
-        if let hit = store.items.first(where: { norm($0.project?.name ?? "") == target }) {
-            UserDefaults.standard.set(hit.id.uuidString, forKey: cacheKey)
-            return hit
-        }
+        if let hit = store.items.first(where: { norm($0.project?.name ?? "") == target }) { UserDefaults.standard.set(hit.id.uuidString, forKey: cacheKey); return hit }
         return nil
     }
 
-    private func syncState() {
-        if let item = findItem(), DevicePatchService.latestReceipt(projectID: item.id) != nil {
-            isOn = true
-        } else {
-            isOn = false
-        }
-    }
-
-    private func waitIdle() async {
-        for _ in 0..<80 {
-            if !store.isBusy { break }
-            try? await Task.sleep(nanoseconds: 200_000_000)
-        }
-        try? await Task.sleep(nanoseconds: 300_000_000)
-    }
+    private func syncState() { if let item = findItem(), DevicePatchService.latestReceipt(projectID: item.id) != nil { isOn = true } else { isOn = false } }
+    private func waitIdle() async { for _ in 0..<80 { if !store.isBusy { break }; try? await Task.sleep(nanoseconds: 200_000_000) }; try? await Task.sleep(nanoseconds: 300_000_000) }
 
     private func toggleAimbot() {
         guard !isBusy else { return }
-        isBusy = true
-        let turningOn = !isOn
+        isBusy = true; let turningOn = !isOn
         statusText = (turningOn ? "APLICANDO \(AimbotGuardStrings.optionTitle)" : "RESTAURANDO \(AimbotGuardStrings.optionTitle)").uppercased()
-
         Task {
             do {
                 if turningOn {
                     let item = try await importOrGetPackage()
                     let project: PatchProject
-                    if item.summary.schemaVersion >= 2, item.canInspectContents {
-                        project = try PatchProjectLibrary.synchronizeWorkspace(item: item)
-                    } else if let base = item.project {
-                        project = base
-                    } else {
-                        throw VexxError.message("parche bloqueado")
-                    }
+                    if item.summary.schemaVersion >= 2, item.canInspectContents { project = try PatchProjectLibrary.synchronizeWorkspace(item: item) }
+                    else if let base = item.project { project = base }
+                    else { throw VexxError.message("parche bloqueado") }
                     await waitIdle()
-                    try await Task.detached(priority: .userInitiated) {
-                        _ = try DevicePatchService.apply(project: project)
-                    }.value
+                    try await Task.detached(priority: .userInitiated) { _ = try DevicePatchService.apply(project: project) }.value
                     store.reload()
-                } else if let item = findItem(),
-                          let receipt = DevicePatchService.latestReceipt(projectID: item.id) {
+                } else if let item = findItem(), let receipt = DevicePatchService.latestReceipt(projectID: item.id) {
                     await waitIdle()
-                    try await Task.detached(priority: .userInitiated) {
-                        _ = try DevicePatchService.inspectRestore(receipt: receipt)
-                        try DevicePatchService.restore(receipt: receipt, allowChangedTargets: true)
-                    }.value
+                    try await Task.detached(priority: .userInitiated) { _ = try DevicePatchService.inspectRestore(receipt: receipt); try DevicePatchService.restore(receipt: receipt, allowChangedTargets: true) }.value
                     store.reload()
                 }
-                VexxAudio.shared.play(turningOn ? "on" : "off")
-                statusText = "LISTO"
-            } catch {
-                statusText = String(describing: error).uppercased()
-            }
-            syncState()
-            isBusy = false
+                VexxAudio.shared.play(turningOn ? "on" : "off"); statusText = "LISTO"
+            } catch { statusText = String(describing: error).uppercased() }
+            syncState(); isBusy = false
         }
     }
 
     private func importOrGetPackage() async throws -> PatchLibraryItem {
         if let existing = findItem() { return existing }
         let pkgName = AimbotGuardStrings.packageName
-        guard let url = Bundle.main.url(forResource: pkgName, withExtension: "3105") else {
-            throw VexxError.message("falta \(pkgName).3105")
-        }
+        guard let url = Bundle.main.url(forResource: pkgName, withExtension: "3105") else { throw VexxError.message("falta \(pkgName).3105") }
         let data = try Data(contentsOf: url)
         for attempt in 1...4 {
-            await waitIdle()
-            let before = Set(store.items.map(\.id))
+            await waitIdle(); let before = Set(store.items.map(\.id))
             if store.importPackage(data: data, password: AimbotGuardStrings.password) {
                 await waitIdle()
-                if let fresh = store.items.first(where: { !before.contains($0.id) }) {
-                    UserDefaults.standard.set(fresh.id.uuidString, forKey: cacheKey)
-                    return fresh
-                }
+                if let fresh = store.items.first(where: { !before.contains($0.id) }) { UserDefaults.standard.set(fresh.id.uuidString, forKey: cacheKey); return fresh }
                 if let existing = findItem() { return existing }
             }
             try? await Task.sleep(nanoseconds: UInt64(attempt) * 400_000_000)
@@ -565,17 +332,7 @@ struct SingleAimbotMain: View {
 
     private func openFF() {
         let schemes = ["com.dts.freefireth://", "freefire://", "freefiremax://"]
-        func attempt(_ i: Int) {
-            guard i < schemes.count, let url = URL(string: schemes[i]) else { return }
-            UIApplication.shared.open(url, options: [:]) { ok in
-                if !ok { attempt(i + 1) }
-            }
-        }
+        func attempt(_ i: Int) { guard i < schemes.count, let url = URL(string: schemes[i]) else { return }; UIApplication.shared.open(url, options: [:]) { ok in if !ok { attempt(i + 1) } } }
         attempt(0)
-    }
-
-    private func openTelegram() {
-        guard let url = URL(string: AimbotGuardStrings.telegramURL) else { return }
-        UIApplication.shared.open(url, options: [:], completionHandler: nil)
     }
 }
