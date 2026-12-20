@@ -190,67 +190,65 @@ private struct HeadTargetStage: View {
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.46, y: h * 0.28)
 
-                // Centro de la cabeza (ajustado al personaje)
-                let headCenter = CGPoint(x: w * 0.50, y: h * 0.20)
-                // Tamaño de la caja imaginaria alrededor de la cabeza
-                let headBoxWidth: CGFloat = w * 0.30
-                let headBoxHeight: CGFloat = h * 0.22
-                let cornerLen: CGFloat = 16
+                // Centro de la cabeza (ajustado)
+                let headCenter = CGPoint(x: w * 0.52, y: h * 0.17)
+                // Caja más pequeña y menos cuadrada
+                let headBoxWidth: CGFloat = w * 0.23
+                let headBoxHeight: CGFloat = h * 0.17
+                let cornerLen: CGFloat = 13
 
                 ZStack {
-                    // Línea conectora del botón al personaje
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
                     .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
-                    // Texto AIMLOCK
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
                         Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
                     }.position(x: w * 0.84, y: h * 0.14)
 
-                    // 4 ESQUINAS ROJAS ALREDEDOR DE LA CABEZA (reemplaza el círculo)
                     if isOn {
                         ZStack {
-                            // Arriba-Izquierda ( < )
+                            // Arriba-Izquierda
                             Path { p in
                                 p.move(to: CGPoint(x: headCenter.x - headBoxWidth/2 + cornerLen, y: headCenter.y - headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y - headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y - headBoxHeight/2 + cornerLen))
                             }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Arriba-Derecha ( > )
+                            // Arriba-Derecha
                             Path { p in
                                 p.move(to: CGPoint(x: headCenter.x + headBoxWidth/2 - cornerLen, y: headCenter.y - headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y - headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y - headBoxHeight/2 + cornerLen))
                             }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Abajo-Izquierda ( < )
+                            // Abajo-Izquierda
                             Path { p in
                                 p.move(to: CGPoint(x: headCenter.x - headBoxWidth/2 + cornerLen, y: headCenter.y + headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y + headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y + headBoxHeight/2 - cornerLen))
                             }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Abajo-Derecha ( > )
+                            // Abajo-Derecha
                             Path { p in
                                 p.move(to: CGPoint(x: headCenter.x + headBoxWidth/2 - cornerLen, y: headCenter.y + headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y + headBoxHeight/2))
                                 p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y + headBoxHeight/2 - cornerLen))
                             }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Texto AIMBOT ACTIVE
-                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
-                                .offset(x: 0, y: -(headBoxHeight/2) - 14)
+                            // Texto arriba centrado
+                            Text("AIMBOT ACTIVE")
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.red)
+                                .position(x: headCenter.x, y: headCenter.y - headBoxHeight/2 - 10)
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
 
-                    // Botón AIMBOT [ON]
                     Button { onToggle() } label: {
                         HStack(spacing: 5) {
                             if isBusy { ProgressView().scaleEffect(0.75).tint(.red) }
