@@ -31,9 +31,24 @@ workflows:
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
           cp -r "$APP_PATH" Payload/
+          APP_NAME=$(basename "$APP_PATH")
+
+          if [ -f "patches/JhurgenX.3105" ]; then
+            mkdir -p "Payload/$APP_NAME/patches"
+            cp "patches/JhurgenX.3105" "Payload/$APP_NAME/patches/JhurgenX.3105"
+            echo "✅ JhurgenX.3105 copiado a patches/"
+          else
+            echo "⚠️ No se encontró patches/JhurgenX.3105"
+          fi
+
+          for mp3 in on.mp3 off.mp3; do
+            MP3_SRC=$(find . -type f -name "$mp3" ! -path "Payload/*" ! -path "build/*" | head -n 1)
+            if [ -n "$MP3_SRC" ]; then
+              cp "$MP3_SRC" "Payload/$APP_NAME/$mp3"
+            fi
+          done
+
           zip -qry JhurgenX.ipa Payload
-      - name: Zip IPA for download
-        script: |
           zip -qry JhurgenX_IPA.zip JhurgenX.ipa
     artifacts:
       - JhurgenX_IPA.zip
