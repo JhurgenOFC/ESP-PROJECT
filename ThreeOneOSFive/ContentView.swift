@@ -158,7 +158,6 @@ struct VexxHeader: View {
     }
 }
 
-// VISTA DE LA IMAGEN ESTIRADA MÁS EN LO ANCHO
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -217,9 +216,9 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        // AJUSTES: MÁS ANCHO (scaleEffect X más grande) y un poco más alto
         .frame(maxWidth: .infinity, maxHeight: 480)
-        .scaleEffect(x: 1.18, y: 1.06, anchor: .top) // estira en lo ancho un 18% y en alto un 6%
+        // ESTIRAR HORIZONTALMENTE SIN HACERLA MÁS ALTA
+        .scaleEffect(x: 1.30, y: 1.0, anchor: .center)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -252,7 +251,7 @@ struct SingleAimbotMain: View {
                 VexxHeader().padding(.top, 8)
 
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
-                    .padding(.horizontal, 2) // MÁS PEGADO A LOS BORDES
+                    .padding(.horizontal, 2)
                     .padding(.top, -8)
 
                 Spacer(minLength: 2)
