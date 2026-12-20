@@ -174,20 +174,21 @@ private struct HeadTargetStage: View {
                 Image(uiImage: uiImg)
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.18, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.15, y: 1.0, anchor: .center)
             } else {
                 Image("HeadTargetOverlay")
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.18, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.15, y: 1.0, anchor: .center)
             }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
 
+                // TAMAÑO ORIGINAL DEL CUADRO Y BOTÓN
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
-                let boxSize = CGSize(width: max(84, w * 0.26), height: 34)
+                let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
@@ -226,7 +227,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 330) // TAMAÑO ORIGINAL DEL CUADRO
+        .frame(maxHeight: 330)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -339,7 +340,6 @@ struct SingleAimbotMain: View {
         throw VexxError.message("import fallo")
     }
 
-    // BUSCA EL .3105 EN LA CARPETA patches/ Y EN LA RAÍZ
     private func resolve3105URL(named name: String) -> URL? {
         let fm = FileManager.default
         let root = Bundle.main.bundleURL
