@@ -217,8 +217,8 @@ private struct HeadTargetStage: View {
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
         .frame(maxWidth: .infinity, maxHeight: 480)
-        // ESTIRADO SOLO EN LO ANCHO (más que antes, pero misma altura)
-        .scaleEffect(x: 1.38, y: 1.0, anchor: .center)
+        // ESTIRADO SUAVE A LO ANCHO (punto intermedio)
+        .scaleEffect(x: 1.12, y: 1.0, anchor: .center)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -251,7 +251,7 @@ struct SingleAimbotMain: View {
                 VexxHeader().padding(.top, 8)
 
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
-                    .padding(.horizontal, 2)
+                    .padding(.horizontal, 12)
                     .padding(.top, -8)
 
                 Spacer(minLength: 2)
