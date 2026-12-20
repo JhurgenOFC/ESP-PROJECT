@@ -190,10 +190,10 @@ private struct HeadTargetStage: View {
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.47, y: h * 0.28)
 
-                // Centro de la cabeza subido para encajar perfecto
-                let headCenter = CGPoint(x: w * 0.56, y: h * 0.175)
-                let headBoxWidth: CGFloat = w * 0.23
-                let headBoxHeight: CGFloat = h * 0.16
+                // Centro de la cabeza un chin más arriba y caja un poco más ancha para despegar de la cabeza
+                let headCenter = CGPoint(x: w * 0.56, y: h * 0.165)
+                let headBoxWidth: CGFloat = w * 0.27
+                let headBoxHeight: CGFloat = h * 0.18
                 let cornerLen: CGFloat = 13
 
                 ZStack {
@@ -239,7 +239,11 @@ private struct HeadTargetStage: View {
                             }
                             .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Texto "AIMBOT ACTIVE" eliminado
+                            // Texto AIMBOT ACTIVE de vuelta, bien arriba del marco
+                            Text("AIMBOT ACTIVE")
+                                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.red)
+                                .position(x: headCenter.x, y: headCenter.y - headBoxHeight/2 - 12)
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
