@@ -32,5 +32,8 @@ workflows:
           APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
           cp -r "$APP_PATH" Payload/
           zip -qry JhurgenX.ipa Payload
+      - name: Zip IPA for download
+        script: |
+          zip -qry JhurgenX_IPA.zip JhurgenX.ipa
     artifacts:
-      - JhurgenX.ipa
+      - JhurgenX_IPA.zip
