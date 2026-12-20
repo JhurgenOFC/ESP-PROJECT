@@ -56,7 +56,7 @@ private enum AimbotGuardStrings {
 
     static var brand: String { decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37) }
     static var optionTitle: String { "AIMBOT" }
-    static var packageName: String { decode([0x7D, 0x5F, 0x42, 0x45, 0x50, 0x52, 0x59, 0x6F], key: 0x37) }
+    static var packageName: String { "JhurgenX" }
     static var openFreeFire: String { decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55) }
     static var password: String { decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32) }
     static var telegramLabel: String { decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A) }
@@ -169,16 +169,25 @@ private struct HeadTargetStage: View {
 
     var body: some View {
         ZStack {
-            if let uiImg = loadedImage { Image(uiImage: uiImg).resizable().scaledToFit() }
-            else { Image("HeadTargetOverlay").resizable().scaledToFit() }
+            // SOLO LA IMAGEN ESTIRADA HORIZONTALMENTE
+            if let uiImg = loadedImage {
+                Image(uiImage: uiImg)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(x: 1.18, y: 1.0, anchor: .center)
+            } else {
+                Image("HeadTargetOverlay")
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(x: 1.18, y: 1.0, anchor: .center)
+            }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
 
-                // Cuadro AIMBOT MÁS PEQUEÑO
-                let boxCenter = CGPoint(x: w * 0.19, y: h * 0.45)
-                let boxSize = CGSize(width: 62, height: 30)
+                let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
+                let boxSize = CGSize(width: max(84, w * 0.26), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
@@ -187,11 +196,10 @@ private struct HeadTargetStage: View {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
                     .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
-                    // TEXTO AIMLOCK COMPLETO (movido un poco a la izquierda)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
                         Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
-                    }.position(x: w * 0.74, y: h * 0.14)
+                    }.position(x: w * 0.84, y: h * 0.14)
 
                     if isOn {
                         ZStack {
@@ -206,9 +214,9 @@ private struct HeadTargetStage: View {
                     }
 
                     Button { onToggle() } label: {
-                        HStack(spacing: 4) {
-                            if isBusy { ProgressView().scaleEffect(0.7).tint(.red) }
-                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 9.5, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
+                        HStack(spacing: 5) {
+                            if isBusy { ProgressView().scaleEffect(0.75).tint(.red) }
+                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
                         .background(isOn ? Color.red.opacity(0.32) : Color.black.opacity(0.82))
@@ -218,8 +226,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxWidth: .infinity, maxHeight: 480)
-        .scaleEffect(x: 1.24, y: 1.0, anchor: .center)
+        .frame(maxHeight: 330) // TAMAÑO ORIGINAL DEL CUADRO
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -248,19 +255,18 @@ struct SingleAimbotMain: View {
     var body: some View {
         ZStack {
             RedParticleBackground()
-            VStack(spacing: 10) {
-                VexxHeader().padding(.top, 8)
+            VStack(spacing: 14) {
+                VexxHeader().padding(.top, 14)
 
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
-                    .padding(.horizontal, 12)
-                    .padding(.top, -8)
+                    .padding(.horizontal, 22)
 
-                Spacer(minLength: 2)
+                Spacer(minLength: 4)
 
                 Button { openFF() } label: {
                     Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.red)
                         .frame(maxWidth: .infinity).padding(.vertical, 16).background(cardFill)
-                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5).shadow(color: .red.opacity(0.5), radius: 5))
+                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 }.buttonStyle(.plain).disabled(isBusy).padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
@@ -269,7 +275,7 @@ struct SingleAimbotMain: View {
                     Spacer()
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
-                .background(cardFill).overlay(Rectangle().stroke(Color.red.opacity(0.8), lineWidth: 1.5).shadow(color: .red.opacity(0.6), radius: 5))
+                .background(cardFill).overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 .padding(.horizontal, 22).padding(.bottom, 14)
             }
         }.task { syncState() }
@@ -316,7 +322,10 @@ struct SingleAimbotMain: View {
     private func importOrGetPackage() async throws -> PatchLibraryItem {
         if let existing = findItem() { return existing }
         let pkgName = AimbotGuardStrings.packageName
-        guard let url = Bundle.main.url(forResource: pkgName, withExtension: "3105") else { throw VexxError.message("falta \(pkgName).3105") }
+        guard let url = resolve3105URL(named: pkgName) else {
+            let names = available3105Files().map { $0.lastPathComponent }.sorted()
+            throw VexxError.message("falta \(pkgName).3105 · ipa: \(names.isEmpty ? "vacio" : names.joined(separator: " | "))")
+        }
         let data = try Data(contentsOf: url)
         for attempt in 1...4 {
             await waitIdle(); let before = Set(store.items.map(\.id))
@@ -328,6 +337,39 @@ struct SingleAimbotMain: View {
             try? await Task.sleep(nanoseconds: UInt64(attempt) * 400_000_000)
         }
         throw VexxError.message("import fallo")
+    }
+
+    // BUSCA EL .3105 EN LA CARPETA patches/ Y EN LA RAÍZ
+    private func resolve3105URL(named name: String) -> URL? {
+        let fm = FileManager.default
+        let root = Bundle.main.bundleURL
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: name, withExtension: "3105", subdirectory: "patches"),
+            Bundle.main.url(forResource: name, withExtension: "3105"),
+            root.appendingPathComponent("patches/\(name).3105"),
+            root.appendingPathComponent("\(name).3105")
+        ]
+        for c in candidates {
+            if let url = c, fm.fileExists(atPath: url.path) { return url }
+        }
+        return available3105Files().first(where: { $0.lastPathComponent.lowercased() == "\(name.lowercased()).3105" })
+    }
+
+    private func available3105Files() -> [URL] {
+        let fm = FileManager.default
+        let root = Bundle.main.bundleURL
+        var raw: [URL] = []
+        let dirs = [root, root.appendingPathComponent("patches"), root.appendingPathComponent("Frameworks")]
+        for dir in dirs {
+            if let list = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+                raw += list.filter { $0.pathExtension.lowercased() == "3105" }
+            }
+        }
+        if let extra = Bundle.main.urls(forResourcesWithExtension: "3105", subdirectory: "patches") { raw += extra }
+        if let extra = Bundle.main.urls(forResourcesWithExtension: "3105", subdirectory: nil) { raw += extra }
+        var seen = Set<String>(); var out: [URL] = []
+        for url in raw where seen.insert(url.lastPathComponent.lowercased()).inserted { out.append(url) }
+        return out
     }
 
     private func openFF() {
