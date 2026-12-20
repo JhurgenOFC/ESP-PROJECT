@@ -188,13 +188,13 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let lineEnd = CGPoint(x: w * 0.46, y: h * 0.28)
+                let lineEnd = CGPoint(x: w * 0.47, y: h * 0.30)
 
-                // Centro de la cabeza (ajustado)
-                let headCenter = CGPoint(x: w * 0.52, y: h * 0.17)
-                // Caja más pequeña y menos cuadrada
+                // Centro de la cabeza ajustado a la derecha y abajo para no tocar el pelo
+                let headCenter = CGPoint(x: w * 0.56, y: h * 0.20)
+                // Caja más compacta y estilizada
                 let headBoxWidth: CGFloat = w * 0.23
-                let headBoxHeight: CGFloat = h * 0.17
+                let headBoxHeight: CGFloat = h * 0.16
                 let cornerLen: CGFloat = 13
 
                 ZStack {
