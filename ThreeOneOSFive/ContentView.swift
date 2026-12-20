@@ -158,7 +158,7 @@ struct VexxHeader: View {
     }
 }
 
-// VISTA DE LA IMAGEN ESTIRADA
+// VISTA DE LA IMAGEN ESTIRADA MÁS EN LO ANCHO
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -177,8 +177,8 @@ private struct HeadTargetStage: View {
                 let w = geo.size.width
                 let h = geo.size.height
 
-                let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
-                let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
+                let boxCenter = CGPoint(x: w * 0.20, y: h * 0.45)
+                let boxSize = CGSize(width: max(68, w * 0.20), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
@@ -217,9 +217,9 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        // AQUI LOS AJUSTES DE TAMAÑO (ESTIRADO HACIA ARRIBA Y LADOS)
-        .frame(maxWidth: .infinity, maxHeight: 480) // antes 330, ahora más alto
-        .scaleEffect(1.06, anchor: .top) // estira hacia arriba y lados
+        // AJUSTES: MÁS ANCHO (scaleEffect X más grande) y un poco más alto
+        .frame(maxWidth: .infinity, maxHeight: 480)
+        .scaleEffect(x: 1.18, y: 1.06, anchor: .top) // estira en lo ancho un 18% y en alto un 6%
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -248,12 +248,12 @@ struct SingleAimbotMain: View {
     var body: some View {
         ZStack {
             RedParticleBackground()
-            VStack(spacing: 10) { // antes 14, ahora más compacto para subir la imagen
-                VexxHeader().padding(.top, 8) // antes 14
+            VStack(spacing: 10) {
+                VexxHeader().padding(.top, 8)
 
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
-                    .padding(.horizontal, 8) // antes 22, ahora más ancho
-                    .padding(.top, -8) // sube un poco la imagen
+                    .padding(.horizontal, 2) // MÁS PEGADO A LOS BORDES
+                    .padding(.top, -8)
 
                 Spacer(minLength: 2)
 
