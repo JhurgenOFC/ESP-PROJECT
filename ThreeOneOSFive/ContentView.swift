@@ -188,11 +188,10 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let lineEnd = CGPoint(x: w * 0.47, y: h * 0.30)
+                let lineEnd = CGPoint(x: w * 0.47, y: h * 0.28)
 
-                // Centro de la cabeza ajustado a la derecha y abajo para no tocar el pelo
-                let headCenter = CGPoint(x: w * 0.56, y: h * 0.20)
-                // Caja más compacta y estilizada
+                // Centro de la cabeza subido para encajar perfecto
+                let headCenter = CGPoint(x: w * 0.56, y: h * 0.175)
                 let headBoxWidth: CGFloat = w * 0.23
                 let headBoxHeight: CGFloat = h * 0.16
                 let cornerLen: CGFloat = 13
@@ -240,11 +239,7 @@ private struct HeadTargetStage: View {
                             }
                             .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                            // Texto arriba centrado
-                            Text("AIMBOT ACTIVE")
-                                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.red)
-                                .position(x: headCenter.x, y: headCenter.y - headBoxHeight/2 - 10)
+                            // Texto "AIMBOT ACTIVE" eliminado
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
