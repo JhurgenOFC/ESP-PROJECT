@@ -176,8 +176,9 @@ private struct HeadTargetStage: View {
                 let w = geo.size.width
                 let h = geo.size.height
 
-                let boxCenter = CGPoint(x: w * 0.20, y: h * 0.45)
-                let boxSize = CGSize(width: max(68, w * 0.20), height: 34)
+                // Cuadro AIMBOT MÁS PEQUEÑO
+                let boxCenter = CGPoint(x: w * 0.19, y: h * 0.45)
+                let boxSize = CGSize(width: 62, height: 30)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
@@ -186,10 +187,11 @@ private struct HeadTargetStage: View {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
                     .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
+                    // TEXTO AIMLOCK COMPLETO (movido un poco a la izquierda)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
                         Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
-                    }.position(x: w * 0.84, y: h * 0.14)
+                    }.position(x: w * 0.74, y: h * 0.14)
 
                     if isOn {
                         ZStack {
@@ -204,9 +206,9 @@ private struct HeadTargetStage: View {
                     }
 
                     Button { onToggle() } label: {
-                        HStack(spacing: 5) {
-                            if isBusy { ProgressView().scaleEffect(0.75).tint(.red) }
-                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
+                        HStack(spacing: 4) {
+                            if isBusy { ProgressView().scaleEffect(0.7).tint(.red) }
+                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 9.5, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
                         .background(isOn ? Color.red.opacity(0.32) : Color.black.opacity(0.82))
@@ -217,7 +219,6 @@ private struct HeadTargetStage: View {
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
         .frame(maxWidth: .infinity, maxHeight: 480)
-        // ESTIRADO SUAVE A LO ANCHO (1.24)
         .scaleEffect(x: 1.24, y: 1.0, anchor: .center)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
