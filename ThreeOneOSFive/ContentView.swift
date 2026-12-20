@@ -169,24 +169,23 @@ private struct HeadTargetStage: View {
 
     var body: some View {
         ZStack {
-            // SOLO LA IMAGEN ESTIRADA HORIZONTALMENTE
+            // IMAGEN GRANDE ORIGINAL + ESTIRADA A LO ANCHO
             if let uiImg = loadedImage {
                 Image(uiImage: uiImg)
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.15, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.20, y: 1.0, anchor: .center)
             } else {
                 Image("HeadTargetOverlay")
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.15, y: 1.0, anchor: .center)
+                    .scaleEffect(x: 1.20, y: 1.0, anchor: .center)
             }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
 
-                // TAMAÑO ORIGINAL DEL CUADRO Y BOTÓN
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
@@ -227,7 +226,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 330)
+        .frame(maxHeight: 410) // TAMAÑO GRANDE ORIGINAL DEL CUADRO
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -256,8 +255,8 @@ struct SingleAimbotMain: View {
     var body: some View {
         ZStack {
             RedParticleBackground()
-            VStack(spacing: 14) {
-                VexxHeader().padding(.top, 14)
+            VStack(spacing: 12) {
+                VexxHeader().padding(.top, 10)
 
                 HeadTargetStage(isOn: isOn, isBusy: isBusy, onToggle: { toggleAimbot() })
                     .padding(.horizontal, 22)
