@@ -1,7 +1,10 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import CryptoKit
+import CFNetwork
 
+// MARK: - ERRORES
 enum VexxError: LocalizedError, CustomStringConvertible {
     case message(String)
     var description: String {
@@ -10,6 +13,7 @@ enum VexxError: LocalizedError, CustomStringConvertible {
     var errorDescription: String? { description }
 }
 
+// MARK: - AUDIO
 @MainActor
 final class VexxAudio {
     static let shared = VexxAudio()
@@ -49,6 +53,7 @@ final class VexxAudio {
     }
 }
 
+// MARK: - STRINGS
 private enum AimbotGuardStrings {
     private static func decode(_ bytes: [UInt8], key: UInt8) -> String {
         String(bytes: bytes.map { $0 ^ key }, encoding: .utf8) ?? ""
@@ -59,38 +64,306 @@ private enum AimbotGuardStrings {
     static var packageName: String { "JhurgenX" }
     static var openFreeFire: String { decode([0x14, 0x17, 0x07, 0x1C, 0x07, 0x75, 0x13, 0x07, 0x10, 0x10, 0x75, 0x13, 0x1C, 0x07, 0x10], key: 0x55) }
     static var password: String { decode([0x01, 0x06, 0x00, 0x01, 0x02, 0x0A, 0x11], key: 0x32) }
-    static var telegramLabel: String { decode([0x6E, 0x7F, 0x76, 0x7F, 0x7D, 0x68, 0x7B, 0x77], key: 0x3A) }
-    static var telegramURL: String { "https://t.me/Jhurgen_gtc" }
 
     static var allValid: Bool {
-        let items = [brand, optionTitle, packageName, openFreeFire, password, telegramLabel, telegramURL]
+        let items = [brand, optionTitle, packageName, openFreeFire, password]
         return !items.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
     }
 }
 
-enum AimbotSupport {
-    static var isSupported: Bool {
-        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        return major >= 16 && major <= 26
-    }
-}
+// MARK: - API KEY MANAGER (Railway)
+@MainActor
+final class VexxAPIKeyManager: ObservableObject {
+    private static let keysURL = URL(string: "https://jhurgen-key-production.up.railway.app/keys")!
+    private static let keyStorage = "jhurgenx_saved_license_key"
+    private static let hwidStorage = "jhurgenx_device_hwid"
 
-private struct TelegramPlaneIcon: View {
-    var color: Color = .red
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width; let h = geo.size.height
-            Path { p in
-                p.move(to: CGPoint(x: w * 0.92, y: h * 0.14)); p.addLine(to: CGPoint(x: w * 0.10, y: h * 0.46))
-                p.addLine(to: CGPoint(x: w * 0.36, y: h * 0.56)); p.addLine(to: CGPoint(x: w * 0.76, y: h * 0.28))
-                p.addLine(to: CGPoint(x: w * 0.45, y: h * 0.63)); p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.86))
-                p.addLine(to: CGPoint(x: w * 0.57, y: h * 0.72)); p.addLine(to: CGPoint(x: w * 0.78, y: h * 0.88))
-                p.closeSubpath()
-            }.fill(color)
+    @Published var isUnlocked = false
+    @Published var isChecking = false
+    @Published var statusMessage = "INGRESA TU LICENCIA"
+
+    private let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.connectionProxyDictionary = [:]
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.urlCache = nil
+        config.timeoutIntervalForRequest = 15
+        config.allowsCellularAccess = true
+        return URLSession(configuration: config)
+    }()
+
+    var deviceHWID: String {
+        if let existing = UserDefaults.standard.string(forKey: Self.hwidStorage), !existing.isEmpty { return existing }
+        let fresh = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        UserDefaults.standard.set(fresh, forKey: Self.hwidStorage)
+        return fresh
+    }
+
+    init() {
+        if let saved = UserDefaults.standard.string(forKey: Self.keyStorage), !saved.isEmpty {
+            Task { await validate(saved, silent: true) }
+        }
+    }
+
+    private func sha256Hex(_ text: String) -> String {
+        let digest = SHA256.hash(data: Data(text.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func isExpired(_ expiresString: String?) -> Bool {
+        guard let raw = expiresString?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return false }
+        let isoFormatter = ISO8601DateFormatter()
+        if let expDate = isoFormatter.date(from: raw) { return Date() >= expDate }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        if let expDate = formatter.date(from: raw), let endOfDay = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: expDate) { return Date() >= endOfDay }
+        return false
+    }
+
+    func submit(_ rawKey: String) {
+        let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else {
+            statusMessage = "ESCRIBE UNA KEY VÁLIDA"
+            return
+        }
+        Task { await validate(key, silent: false) }
+    }
+
+    private func validate(_ key: String, silent: Bool) async {
+        guard !isChecking else { return }
+        isChecking = true
+        defer { isChecking = false }
+        if !silent { statusMessage = "VERIFICANDO LICENCIA…" }
+
+        var request = URLRequest(url: Self.keysURL)
+        request.httpMethod = "GET"
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 15
+        let inputHash = sha256Hex(key).lowercased()
+
+        do {
+            let (data, response) = try await session.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(code) else {
+                isUnlocked = false; statusMessage = "ERROR SERVIDOR (\(code))"; return
+            }
+            struct Entry: Decodable { let hash: String; let expires: String?; let hwid: String? }
+            let entries = try JSONDecoder().decode([Entry].self, from: data)
+            guard let match = entries.first(where: { $0.hash.lowercased() == inputHash }) else {
+                isUnlocked = false; statusMessage = "KEY INVÁLIDA O REVOCADA"; return
+            }
+            if isExpired(match.expires) {
+                isUnlocked = false; statusMessage = "KEY EXPIRADA"; return
+            }
+            if let allowed = match.hwid?.trimmingCharacters(in: .whitespacesAndNewlines), !allowed.isEmpty, allowed.caseInsensitiveCompare(deviceHWID) != .orderedSame {
+                isUnlocked = false; statusMessage = "KEY VINCULADA A OTRO DISPOSITIVO"; return
+            }
+            UserDefaults.standard.set(key, forKey: Self.keyStorage)
+            isUnlocked = true; statusMessage = "ACCESO CONCEDIDO"
+        } catch {
+            isUnlocked = false; statusMessage = "RED: \(error.localizedDescription)"
         }
     }
 }
 
+// MARK: - INTRO SPLASH CON EFECTO PLÁSTICO
+struct IntroSplashView: View {
+    let onFinish: () -> Void
+
+    @State private var scaleX: CGFloat = 0.2
+    @State private var scaleY: CGFloat = 0.2
+    @State private var rotation: Double = -360
+    @State private var opacity: Double = 0
+    @State private var glow: Double = 0.3
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420).ignoresSafeArea()
+
+            Text("JhurgenX")
+                .font(.system(size: 52, weight: .heavy, design: .monospaced))
+                .foregroundStyle(.red)
+                .shadow(color: Color.red.opacity(glow), radius: 18)
+                .scaleEffect(x: scaleX, y: scaleY)
+                .rotationEffect(.degrees(rotation))
+                .opacity(opacity)
+        }
+        .onAppear {
+            playIntroSound()
+            withAnimation(.easeOut(duration: 0.9)) { opacity = 1 }
+
+            // Rebote plástico: estira y encoge varias veces
+            withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                scaleX = 1.25
+                scaleY = 0.75
+                rotation = 0
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                    scaleX = 0.85
+                    scaleY = 1.2
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 10)) {
+                    scaleX = 1.08
+                    scaleY = 0.92
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 12)) {
+                    scaleX = 1.0
+                    scaleY = 1.0
+                }
+            }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glow = 0.9 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { onFinish() }
+        }
+    }
+
+    private func playIntroSound() {
+        guard let url = resolveIntroURL() else { return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, options: [.mixWithOthers])
+            try session.setActive(true)
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.volume = 1.0
+            player.prepareToPlay()
+            player.play()
+            IntroAudioHolder.shared.player = player
+        } catch { }
+    }
+
+    private func resolveIntroURL() -> URL? {
+        let fm = FileManager.default
+        let root = Bundle.main.bundleURL
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "i", withExtension: "mp3"),
+            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voice"),
+            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voices"),
+            root.appendingPathComponent("i.mp3"),
+            root.appendingPathComponent("voice/i.mp3"),
+            root.appendingPathComponent("voices/i.mp3")
+        ]
+        for c in candidates { if let url = c, fm.fileExists(atPath: url.path) { return url } }
+        return nil
+    }
+}
+
+final class IntroAudioHolder {
+    static let shared = IntroAudioHolder()
+    var player: AVAudioPlayer?
+    private init() {}
+}
+
+// MARK: - LOGIN VIEW (sistema de keys)
+struct VexxLoginView: View {
+    @ObservedObject var manager: VexxAPIKeyManager
+    @State private var inputKey = ""
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RedLoginBackdrop().ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Spacer()
+                Text("JhurgenX")
+                    .font(.system(size: 46, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(.red)
+                    .shadow(color: .red.opacity(0.85), radius: 10)
+                    .minimumScaleFactor(0.5).lineLimit(1)
+                Text("SISTEMA DE LICENCIAS")
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .tracking(2)
+
+                VStack(spacing: 12) {
+                    TextField("Pega tu key aquí", text: $inputKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled(true)
+                        .font(.system(size: 15, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 54)
+                        .background(Color.black.opacity(0.85))
+                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 5))
+
+                    Button {
+                        manager.submit(inputKey)
+                    } label: {
+                        HStack(spacing: 8) {
+                            if manager.isChecking { ProgressView().tint(.red) }
+                            Text(manager.isChecking ? "VERIFICANDO…" : "VERIFICAR KEY")
+                                .font(.system(size: 17, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.red)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .background(Color.black.opacity(0.9))
+                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(inputKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || manager.isChecking)
+                }
+                .padding(.horizontal, 32)
+
+                HStack(spacing: 8) {
+                    Rectangle().fill(manager.isUnlocked ? Color.green : Color.red).frame(width: 8, height: 8).shadow(color: manager.isUnlocked ? .green : .red, radius: 4)
+                    Text(manager.statusMessage)
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .lineLimit(3)
+                    Spacer()
+                }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .background(Color.black.opacity(0.85))
+                .overlay(Rectangle().stroke(Color.red.opacity(0.8), lineWidth: 1.5).shadow(color: .red.opacity(0.6), radius: 5))
+                .padding(.horizontal, 32)
+
+                Spacer()
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+private struct RedLoginBackdrop: View {
+    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat)] = (0..<38).map { _ in
+        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 1.8...3.4))
+    }
+    private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
+    var body: some View {
+        Canvas { context, size in
+            let maxDist: CGFloat = 115
+            for i in 0..<particles.count {
+                let p1 = CGPoint(x: particles[i].x * size.width, y: particles[i].y * size.height)
+                for j in (i + 1)..<particles.count {
+                    let p2 = CGPoint(x: particles[j].x * size.width, y: particles[j].y * size.height)
+                    let dist = hypot(p1.x - p2.x, p1.y - p2.y)
+                    if dist < maxDist {
+                        var path = Path(); path.move(to: p1); path.addLine(to: p2)
+                        context.stroke(path, with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)), lineWidth: 0.8)
+                    }
+                }
+                let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
+                context.fill(Path(ellipseIn: rect), with: .color(.red.opacity(0.85)))
+            }
+        }
+        .onReceive(timer) { _ in
+            for i in 0..<particles.count {
+                particles[i].x += particles[i].vx; particles[i].y += particles[i].vy
+                if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
+                if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
+            }
+        }
+    }
+}
+
+// MARK: - DISEÑO GENERAL (red/partículas)
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 2.0...3.8), bright: i % 3 == 0)
@@ -224,14 +497,38 @@ private struct HeadTargetStage: View {
     }
 }
 
+// MARK: - MAIN
 struct ContentView: View {
+    @StateObject private var apiKeyManager = VexxAPIKeyManager()
+    @State private var showIntro = true
     @State private var blocked = false
+
     var body: some View {
         ZStack {
-            if blocked { Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.red)) }
-            else { SingleAimbotMain().preferredColorScheme(.dark) }
+            if blocked {
+                Color.black.ignoresSafeArea().overlay(
+                    Text("APP MODIFICADA")
+                        .font(.system(size: 16, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.red)
+                )
+            } else if showIntro {
+                IntroSplashView {
+                    withAnimation(.easeInOut(duration: 0.35)) { showIntro = false }
+                }
+                .transition(.opacity)
+                .zIndex(3)
+            } else if !apiKeyManager.isUnlocked {
+                VexxLoginView(manager: apiKeyManager)
+                    .transition(.opacity)
+            } else {
+                SingleAimbotMain()
+                    .preferredColorScheme(.dark)
+                    .transition(.opacity)
+            }
         }
-        .onAppear { if !AimbotGuardStrings.allValid { blocked = true } }
+        .onAppear {
+            if !AimbotGuardStrings.allValid { blocked = true }
+        }
     }
 }
 
@@ -368,86 +665,4 @@ struct SingleAimbotMain: View {
         func attempt(_ i: Int) { guard i < schemes.count, let url = URL(string: schemes[i]) else { return }; UIApplication.shared.open(url, options: [:]) { ok in if !ok { attempt(i + 1) } } }
         attempt(0)
     }
-}
-
-// MARK: - INTRO SPLASH
-struct IntroSplashView: View {
-    let onFinish: () -> Void
-
-    @State private var scale: CGFloat = 0.25
-    @State private var rotation: Double = -360
-    @State private var opacity: Double = 0
-    @State private var glow: Double = 0.3
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            RadialGradient(
-                colors: [Color.red.opacity(0.18), Color.black],
-                center: .center,
-                startRadius: 5,
-                endRadius: 420
-            )
-            .ignoresSafeArea()
-
-            Text("JhurgenX")
-                .font(.system(size: 52, weight: .heavy, design: .monospaced))
-                .foregroundStyle(.red)
-                .shadow(color: Color.red.opacity(glow), radius: 18)
-                .scaleEffect(scale)
-                .rotationEffect(.degrees(rotation))
-                .opacity(opacity)
-        }
-        .onAppear {
-            playIntroSound()
-            withAnimation(.easeOut(duration: 0.9)) { opacity = 1 }
-            withAnimation(.interpolatingSpring(stiffness: 90, damping: 12)) {
-                scale = 1.0
-                rotation = 0
-            }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                glow = 0.9
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                onFinish()
-            }
-        }
-    }
-
-    private func playIntroSound() {
-        guard let url = resolveIntroURL() else { return }
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, options: [.mixWithOthers])
-            try session.setActive(true)
-            let player = try AVAudioPlayer(contentsOf: url)
-            player.volume = 1.0
-            player.prepareToPlay()
-            player.play()
-            IntroAudioHolder.shared.player = player
-        } catch { }
-    }
-
-    private func resolveIntroURL() -> URL? {
-        let fm = FileManager.default
-        let root = Bundle.main.bundleURL
-        let candidates: [URL?] = [
-            Bundle.main.url(forResource: "i", withExtension: "mp3"),
-            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voice"),
-            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voices"),
-            root.appendingPathComponent("i.mp3"),
-            root.appendingPathComponent("voice/i.mp3"),
-            root.appendingPathComponent("voices/i.mp3")
-        ]
-        for c in candidates {
-            if let url = c, fm.fileExists(atPath: url.path) { return url }
-        }
-        return nil
-    }
-}
-
-final class IntroAudioHolder {
-    static let shared = IntroAudioHolder()
-    var player: AVAudioPlayer?
-    private init() {}
 }
