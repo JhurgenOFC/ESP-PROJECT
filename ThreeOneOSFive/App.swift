@@ -14,7 +14,6 @@ struct ThreeOneOSFiveApp: App {
     init() {
         setupLogCapture()
         log("app: 3105 launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
-        SandboxAccess.prepare()
     }
 
     var body: some Scene {
@@ -116,12 +115,11 @@ class AppState: ObservableObject {
 
     private func refreshKernelExploitStatus() {
         guard !kernelExploitRunning else { return }
-
         if KernelExploit.requiresSandboxEscape {
             if KernelExploit.hasSandboxAccess() {
                 if !exploitStatus.isSuccess {
-                    exploitStatus = .success(method: SandboxAccess.backend.displayName)
-                    log("app: existing \(SandboxAccess.backend.displayName) access is still active")
+                    exploitStatus = .success(method: "kexploit")
+                    log("app: existing sandbox access is still active")
                 }
             } else if exploitStatus.isSuccess {
                 exploitStatus = .notStarted
@@ -137,26 +135,17 @@ class AppState: ObservableObject {
               !exploitStatus.isFailed else { return }
         kernelExploitRunning = true
         exploitStatus = .notStarted
-        let backend = SandboxAccess.backend
-        log("app: running \(backend.displayName) access setup on background...")
+        log("app: running kernel exploit on background...")
         DispatchQueue.global(qos: .userInitiated).async {
             let ok = KernelExploit.run()
             DispatchQueue.main.async {
                 self.kernelExploitRunning = false
                 if ok {
-                    self.exploitStatus = .success(method: backend.displayName)
-                    if backend == .kernel {
-                        log("app: kernel access active")
-                    } else {
-                        log("app: \(backend.displayName) access active")
-                    }
+                    self.exploitStatus = .success(method: "kexploit")
+                    log("app: kernel access active")
                 } else {
-                    self.exploitStatus = .failed(method: backend.displayName, code: -1)
-                    if backend == .worseQuery && !SandboxAccess.hasAppGroup {
-                        log("app: worse_query needs an App Group; re-sign with a tool that provides one")
-                    } else {
-                        log("app: \(backend.displayName) setup failed — relaunch the app before retrying")
-                    }
+                    self.exploitStatus = .failed(method: "kexploit", code: -1)
+                    log("app: kernel exploit failed — relaunch the app before retrying")
                 }
             }
         }
