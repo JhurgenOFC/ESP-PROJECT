@@ -71,7 +71,7 @@ private enum AimbotGuardStrings {
     }
 }
 
-// MARK: - API KEY MANAGER (Railway)
+// MARK: - API KEY MANAGER
 @MainActor
 final class VexxAPIKeyManager: ObservableObject {
     private static let keysURL = URL(string: "https://jhurgen-key-production.up.railway.app/keys")!
@@ -168,59 +168,111 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH CON EFECTO PLÁSTICO
+// MARK: - INTRO SPLASH (EFECTOS PLÁSTICOS / GLITCH)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
-    @State private var scaleX: CGFloat = 0.2
-    @State private var scaleY: CGFloat = 0.2
-    @State private var rotation: Double = -360
+    @State private var scaleX: CGFloat = 0.1
+    @State private var scaleY: CGFloat = 0.1
+    @State private var rotation: Double = -720
     @State private var opacity: Double = 0
-    @State private var glow: Double = 0.3
+    @State private var glow: Double = 0.2
+    @State private var offsetY: CGFloat = 60
+    @State private var glitch = false
+    @State private var flash = false
+    @State private var pulse = false
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420).ignoresSafeArea()
+
+            RadialGradient(colors: [Color.red.opacity(0.22), Color.black], center: .center, startRadius: 5, endRadius: 450)
+                .ignoresSafeArea()
+                .scaleEffect(pulse ? 1.08 : 0.94)
+                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+
+            // Destellos de fondo
+            if flash {
+                Rectangle()
+                    .fill(Color.red.opacity(0.10))
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
 
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
                 .foregroundStyle(.red)
-                .shadow(color: Color.red.opacity(glow), radius: 18)
+                .shadow(color: Color.red.opacity(glow), radius: 20)
                 .scaleEffect(x: scaleX, y: scaleY)
                 .rotationEffect(.degrees(rotation))
+                .offset(y: offsetY)
                 .opacity(opacity)
+                .overlay(
+                    Text("JhurgenX")
+                        .font(.system(size: 52, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(Color.white.opacity(glitch ? 0.35 : 0))
+                        .offset(x: glitch ? -3 : 0, y: glitch ? 2 : 0)
+                        .blendMode(.screen)
+                )
         }
         .onAppear {
             playIntroSound()
-            withAnimation(.easeOut(duration: 0.9)) { opacity = 1 }
+            pulse = true
 
-            // Rebote plástico: estira y encoge varias veces
-            withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
-                scaleX = 1.25
-                scaleY = 0.75
+            withAnimation(.easeOut(duration: 0.35)) {
+                opacity = 1
+            }
+
+            // Caída + giro + estiramiento plástico
+            withAnimation(.interpolatingSpring(stiffness: 100, damping: 9)) {
+                scaleX = 1.30
+                scaleY = 0.72
                 rotation = 0
+                offsetY = 0
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
-                    scaleX = 0.85
-                    scaleY = 1.2
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                withAnimation(.interpolatingSpring(stiffness: 100, damping: 9)) {
+                    scaleX = 0.82
+                    scaleY = 1.26
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                withAnimation(.interpolatingSpring(stiffness: 120, damping: 10)) {
-                    scaleX = 1.08
-                    scaleY = 0.92
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.52) {
+                withAnimation(.interpolatingSpring(stiffness: 100, damping: 10)) {
+                    scaleX = 1.14
+                    scaleY = 0.90
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) {
-                withAnimation(.interpolatingSpring(stiffness: 120, damping: 12)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.78) {
+                withAnimation(.interpolatingSpring(stiffness: 100, damping: 12)) {
+                    scaleX = 0.96
+                    scaleY = 1.05
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                withAnimation(.interpolatingSpring(stiffness: 110, damping: 13)) {
                     scaleX = 1.0
                     scaleY = 1.0
                 }
             }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glow = 0.9 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { onFinish() }
+
+            // Destellos glitch
+            for i in 0..<7 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.18) {
+                    withAnimation(.easeInOut(duration: 0.08)) { glitch.toggle() }
+                }
+            }
+            for i in 0..<5 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.35) {
+                    withAnimation(.easeInOut(duration: 0.12)) { flash.toggle() }
+                }
+            }
+
+            withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { glow = 1.0 }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                onFinish()
+            }
         }
     }
 
@@ -260,7 +312,7 @@ final class IntroAudioHolder {
     private init() {}
 }
 
-// MARK: - LOGIN VIEW (sistema de keys)
+// MARK: - LOGIN VIEW
 struct VexxLoginView: View {
     @ObservedObject var manager: VexxAPIKeyManager
     @State private var inputKey = ""
@@ -363,7 +415,7 @@ private struct RedLoginBackdrop: View {
     }
 }
 
-// MARK: - DISEÑO GENERAL (red/partículas)
+// MARK: - FONDO DE PARTÍCULAS
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 2.0...3.8), bright: i % 3 == 0)
@@ -497,10 +549,11 @@ private struct HeadTargetStage: View {
     }
 }
 
-// MARK: - MAIN
+// MARK: - MAIN CON INTRO UNA SOLA VEZ
 struct ContentView: View {
     @StateObject private var apiKeyManager = VexxAPIKeyManager()
     @State private var showIntro = true
+    @State private var introPlayed = false
     @State private var blocked = false
 
     var body: some View {
@@ -511,8 +564,9 @@ struct ContentView: View {
                         .font(.system(size: 16, weight: .bold, design: .monospaced))
                         .foregroundStyle(.red)
                 )
-            } else if showIntro {
+            } else if showIntro && !introPlayed {
                 IntroSplashView {
+                    introPlayed = true
                     withAnimation(.easeInOut(duration: 0.35)) { showIntro = false }
                 }
                 .transition(.opacity)
