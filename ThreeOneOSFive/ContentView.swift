@@ -71,7 +71,7 @@ private enum AimbotGuardStrings {
 enum AimbotSupport {
     static var isSupported: Bool {
         let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        return major >= 16 && major <= 27
+        return major >= 16 && major <= 26
     }
 }
 
@@ -170,31 +170,19 @@ private struct HeadTargetStage: View {
     var body: some View {
         ZStack {
             if let uiImg = loadedImage {
-                Image(uiImage: uiImg)
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
+                Image(uiImage: uiImg).resizable().scaledToFit().scaleEffect(x: 1.25, y: 1.0, anchor: .center)
             } else {
-                Image("HeadTargetOverlay")
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
+                Image("HeadTargetOverlay").resizable().scaledToFit().scaleEffect(x: 1.25, y: 1.0, anchor: .center)
             }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
-
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let lineEnd = CGPoint(x: w * 0.47, y: h * 0.28)
-
-                // Centro de la cabeza un chin más arriba y caja un poco más ancha para despegar de la cabeza
-                let headCenter = CGPoint(x: w * 0.56, y: h * 0.165)
-                let headBoxWidth: CGFloat = w * 0.27
-                let headBoxHeight: CGFloat = h * 0.18
-                let cornerLen: CGFloat = 13
+                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
+                let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
@@ -207,45 +195,14 @@ private struct HeadTargetStage: View {
 
                     if isOn {
                         ZStack {
-                            // Arriba-Izquierda
-                            Path { p in
-                                p.move(to: CGPoint(x: headCenter.x - headBoxWidth/2 + cornerLen, y: headCenter.y - headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y - headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y - headBoxHeight/2 + cornerLen))
-                            }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-
-                            // Arriba-Derecha
-                            Path { p in
-                                p.move(to: CGPoint(x: headCenter.x + headBoxWidth/2 - cornerLen, y: headCenter.y - headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y - headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y - headBoxHeight/2 + cornerLen))
-                            }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-
-                            // Abajo-Izquierda
-                            Path { p in
-                                p.move(to: CGPoint(x: headCenter.x - headBoxWidth/2 + cornerLen, y: headCenter.y + headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y + headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x - headBoxWidth/2, y: headCenter.y + headBoxHeight/2 - cornerLen))
-                            }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-
-                            // Abajo-Derecha
-                            Path { p in
-                                p.move(to: CGPoint(x: headCenter.x + headBoxWidth/2 - cornerLen, y: headCenter.y + headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y + headBoxHeight/2))
-                                p.addLine(to: CGPoint(x: headCenter.x + headBoxWidth/2, y: headCenter.y + headBoxHeight/2 - cornerLen))
-                            }
-                            .stroke(Color.red, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-
-                            // Texto AIMBOT ACTIVE de vuelta, bien arriba del marco
-                            Text("AIMBOT ACTIVE")
-                                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.red)
-                                .position(x: headCenter.x, y: headCenter.y - headBoxHeight/2 - 12)
-                        }
-                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
+                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
+                            Circle().fill(Color.red).frame(width: 4, height: 4)
+                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
+                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
+                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
 
                     Button { onToggle() } label: {
@@ -261,7 +218,7 @@ private struct HeadTargetStage: View {
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
-        .frame(maxHeight: 460)
+        .frame(maxHeight: 410)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
     }
@@ -381,8 +338,7 @@ struct SingleAimbotMain: View {
             Bundle.main.url(forResource: name, withExtension: "3105", subdirectory: "patches"),
             Bundle.main.url(forResource: name, withExtension: "3105"),
             root.appendingPathComponent("patches/\(name).3105"),
-            root.appendingPathComponent("\(name).3105"),
-            root.appendingPathComponent("ThreeOneOSFive/patches/\(name).3105")
+            root.appendingPathComponent("\(name).3105")
         ]
         for c in candidates {
             if let url = c, fm.fileExists(atPath: url.path) { return url }
@@ -394,12 +350,7 @@ struct SingleAimbotMain: View {
         let fm = FileManager.default
         let root = Bundle.main.bundleURL
         var raw: [URL] = []
-        let dirs = [
-            root,
-            root.appendingPathComponent("patches"),
-            root.appendingPathComponent("ThreeOneOSFive/patches"),
-            root.appendingPathComponent("Frameworks")
-        ]
+        let dirs = [root, root.appendingPathComponent("patches"), root.appendingPathComponent("Frameworks")]
         for dir in dirs {
             if let list = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
                 raw += list.filter { $0.pathExtension.lowercased() == "3105" }
