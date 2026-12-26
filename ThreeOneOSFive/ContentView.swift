@@ -71,7 +71,7 @@ private enum AimbotGuardStrings {
     }
 }
 
-// MARK: - API KEY MANAGER (Railway)
+// MARK: - API KEY MANAGER
 @MainActor
 final class VexxAPIKeyManager: ObservableObject {
     private static let keysURL = URL(string: "https://jhurgen-key-production.up.railway.app/keys")!
@@ -168,7 +168,7 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH (EFECTOS FINOS)
+// MARK: - INTRO SPLASH (LIMPIA + REBOTE PLÁSTICO)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
@@ -177,55 +177,36 @@ struct IntroSplashView: View {
     @State private var rotation: Double = -360
     @State private var opacity: Double = 0
     @State private var glow: Double = 0.3
-    @State private var ringScale: CGFloat = 0.6
-    @State private var orbitAngle: Double = 0
-    @State private var scanY: CGFloat = -120
+    @State private var ringScale: CGFloat = 0.7
+    @State private var ringOpacity: Double = 0
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-
-            RadialGradient(colors: [Color.red.opacity(0.22), Color.black], center: .center, startRadius: 5, endRadius: 450)
+            RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
                 .ignoresSafeArea()
 
-            // Partículas finas
-            IntroParticles()
-
-            // Anillo neón
             Circle()
-                .stroke(Color.red.opacity(0.55), lineWidth: 1.5)
-                .frame(width: 220, height: 220)
+                .stroke(Color.red.opacity(0.55), lineWidth: 1.2)
+                .frame(width: 230, height: 230)
                 .scaleEffect(ringScale)
-                .blur(radius: 0.6)
-                .shadow(color: .red.opacity(0.6), radius: 10)
+                .opacity(ringOpacity)
 
-            // Línea de escaneo
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, .red.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(width: 280, height: 1.2)
-                .offset(y: scanY)
-                .opacity(0.7)
-
-            // Logo
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
                 .foregroundStyle(.red)
-                .shadow(color: Color.red.opacity(glow), radius: 20)
+                .shadow(color: Color.red.opacity(glow), radius: 18)
                 .scaleEffect(x: scaleX, y: scaleY)
                 .rotationEffect(.degrees(rotation))
                 .opacity(opacity)
-
-            // Punto de luz orbitando
-            Circle()
-                .fill(Color.red)
-                .frame(width: 6, height: 6)
-                .shadow(color: .red, radius: 10)
-                .offset(x: 110 * cos(orbitAngle), y: 110 * sin(orbitAngle))
         }
         .onAppear {
             playIntroSound()
-            withAnimation(.easeOut(duration: 0.9)) { opacity = 1 }
-
+            withAnimation(.easeOut(duration: 0.4)) {
+                opacity = 1
+                ringOpacity = 1
+                ringScale = 1.0
+            }
             withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
                 scaleX = 1.25
                 scaleY = 0.75
@@ -249,21 +230,10 @@ struct IntroSplashView: View {
                     scaleY = 1.0
                 }
             }
-
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                glow = 0.95
+                glow = 0.9
             }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-                ringScale = 1.05
-            }
-            withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) {
-                orbitAngle = .pi * 2
-            }
-            withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
-                scanY = 120
-            }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { onFinish() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { onFinish() }
         }
     }
 
@@ -294,31 +264,6 @@ struct IntroSplashView: View {
         ]
         for c in candidates { if let url = c, fm.fileExists(atPath: url.path) { return url } }
         return nil
-    }
-}
-
-// Partículas finas de fondo para la intro
-private struct IntroParticles: View {
-    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat)] = (0..<28).map { _ in
-        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.002...0.002), vy: CGFloat.random(in: -0.002...0.002), size: CGFloat.random(in: 1.2...2.6))
-    }
-    private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
-    var body: some View {
-        Canvas { ctx, size in
-            for p in particles {
-                let r = CGRect(x: p.x * size.width - p.size / 2, y: p.y * size.height - p.size / 2, width: p.size, height: p.size)
-                ctx.fill(Path(ellipseIn: r), with: .color(.red.opacity(0.75)))
-            }
-        }
-        .onReceive(timer) { _ in
-            for i in 0..<particles.count {
-                particles[i].x += particles[i].vx
-                particles[i].y += particles[i].vy
-                if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
-                if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
-            }
-        }
-        .ignoresSafeArea()
     }
 }
 
@@ -499,6 +444,7 @@ struct VexxHeader: View {
     }
 }
 
+// MARK: - IMAGEN SIN CÍRCULO AIMBOT ACTIVE
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -511,9 +457,9 @@ private struct HeadTargetStage: View {
     var body: some View {
         ZStack {
             if let uiImg = loadedImage {
-                Image(uiImage: uiImg).resizable().scaledToFit().scaleEffect(x: 1.25, y: 1.0, anchor: .center)
+                Image(uiImage: uiImg).resizable().scaledToFit()
             } else {
-                Image("HeadTargetOverlay").resizable().scaledToFit().scaleEffect(x: 1.25, y: 1.0, anchor: .center)
+                Image("HeadTargetOverlay").resizable().scaledToFit()
             }
 
             GeometryReader { geo in
@@ -522,7 +468,6 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
@@ -533,18 +478,6 @@ private struct HeadTargetStage: View {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
                         Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
                     }.position(x: w * 0.84, y: h * 0.14)
-
-                    if isOn {
-                        ZStack {
-                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
-                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
-                            Circle().fill(Color.red).frame(width: 4, height: 4)
-                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
-                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
-                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
-                    }
 
                     Button { onToggle() } label: {
                         HStack(spacing: 5) {
@@ -568,8 +501,7 @@ private struct HeadTargetStage: View {
 // MARK: - MAIN
 struct ContentView: View {
     @StateObject private var apiKeyManager = VexxAPIKeyManager()
-    @State private var showIntro = true
-    @State private var introPlayed = false
+    @State private var showIntro = !UserDefaults.standard.bool(forKey: "introShown")
     @State private var blocked = false
 
     var body: some View {
@@ -580,9 +512,9 @@ struct ContentView: View {
                         .font(.system(size: 16, weight: .bold, design: .monospaced))
                         .foregroundStyle(.red)
                 )
-            } else if showIntro && !introPlayed {
+            } else if showIntro {
                 IntroSplashView {
-                    introPlayed = true
+                    UserDefaults.standard.set(true, forKey: "introShown")
                     withAnimation(.easeInOut(duration: 0.35)) { showIntro = false }
                 }
                 .transition(.opacity)
