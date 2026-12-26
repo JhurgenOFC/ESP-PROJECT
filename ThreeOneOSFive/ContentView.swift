@@ -168,7 +168,7 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH (LIMPIA, SOLO UNA VEZ)
+// MARK: - INTRO SPLASH (CON EFECTO DE SALIDA + REBOTE PLÁSTICO)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
@@ -177,24 +177,31 @@ struct IntroSplashView: View {
     @State private var rotation: Double = -360
     @State private var opacity: Double = 0
     @State private var glow: Double = 0.3
+    @State private var exitScale: CGFloat = 1.0
+    @State private var exiting = false
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.black
+                .ignoresSafeArea()
+                .opacity(exiting ? 0 : 1)
+
             RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
                 .ignoresSafeArea()
+                .opacity(exiting ? 0 : 1)
 
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
                 .foregroundStyle(.red)
                 .shadow(color: Color.red.opacity(glow), radius: 18)
-                .scaleEffect(x: scaleX, y: scaleY)
+                .scaleEffect(x: scaleX * exitScale, y: scaleY * exitScale)
                 .rotationEffect(.degrees(rotation))
-                .opacity(opacity)
+                .opacity(opacity * (exiting ? 0 : 1))
         }
         .onAppear {
             playIntroSound()
             withAnimation(.easeOut(duration: 0.5)) { opacity = 1 }
+
             withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
                 scaleX = 1.25
                 scaleY = 0.75
@@ -218,10 +225,18 @@ struct IntroSplashView: View {
                     scaleY = 1.0
                 }
             }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                glow = 0.9
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glow = 0.9 }
+
+            // Salida después de 1.8s
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                exiting = true
+                withAnimation(.easeInOut(duration: 0.45)) {
+                    exitScale = 1.6
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    onFinish()
+                }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { onFinish() }
         }
     }
 
@@ -432,7 +447,7 @@ struct VexxHeader: View {
     }
 }
 
-// MARK: - IMAGEN CON EL CUADRO GRANDE + ESTIRADA COMO ANTES (SIN CÍRCULO AIMBOT ACTIVE)
+// MARK: - IMAGEN CON CÍRCULO AIMBOT ACTIVE RESTAURADO + ESTIRADA
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -462,6 +477,7 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
+                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
@@ -472,6 +488,18 @@ private struct HeadTargetStage: View {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
                         Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
                     }.position(x: w * 0.84, y: h * 0.14)
+
+                    if isOn {
+                        ZStack {
+                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
+                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
+                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
+                            Circle().fill(Color.red).frame(width: 4, height: 4)
+                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
+                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
+                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    }
 
                     Button { onToggle() } label: {
                         HStack(spacing: 5) {
