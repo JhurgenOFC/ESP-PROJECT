@@ -71,7 +71,7 @@ private enum AimbotGuardStrings {
     }
 }
 
-// MARK: - API KEY MANAGER
+// MARK: - API KEY MANAGER (Railway)
 @MainActor
 final class VexxAPIKeyManager: ObservableObject {
     private static let keysURL = URL(string: "https://jhurgen-key-production.up.railway.app/keys")!
@@ -168,19 +168,18 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH (EFECTOS PLÁSTICOS / GLITCH)
+// MARK: - INTRO SPLASH (EFECTOS FINOS)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
-    @State private var scaleX: CGFloat = 0.1
-    @State private var scaleY: CGFloat = 0.1
-    @State private var rotation: Double = -720
+    @State private var scaleX: CGFloat = 0.2
+    @State private var scaleY: CGFloat = 0.2
+    @State private var rotation: Double = -360
     @State private var opacity: Double = 0
-    @State private var glow: Double = 0.2
-    @State private var offsetY: CGFloat = 60
-    @State private var glitch = false
-    @State private var flash = false
-    @State private var pulse = false
+    @State private var glow: Double = 0.3
+    @State private var ringScale: CGFloat = 0.6
+    @State private var orbitAngle: Double = 0
+    @State private var scanY: CGFloat = -120
 
     var body: some View {
         ZStack {
@@ -188,91 +187,83 @@ struct IntroSplashView: View {
 
             RadialGradient(colors: [Color.red.opacity(0.22), Color.black], center: .center, startRadius: 5, endRadius: 450)
                 .ignoresSafeArea()
-                .scaleEffect(pulse ? 1.08 : 0.94)
-                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
 
-            // Destellos de fondo
-            if flash {
-                Rectangle()
-                    .fill(Color.red.opacity(0.10))
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-            }
+            // Partículas finas
+            IntroParticles()
 
+            // Anillo neón
+            Circle()
+                .stroke(Color.red.opacity(0.55), lineWidth: 1.5)
+                .frame(width: 220, height: 220)
+                .scaleEffect(ringScale)
+                .blur(radius: 0.6)
+                .shadow(color: .red.opacity(0.6), radius: 10)
+
+            // Línea de escaneo
+            Rectangle()
+                .fill(LinearGradient(colors: [.clear, .red.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(width: 280, height: 1.2)
+                .offset(y: scanY)
+                .opacity(0.7)
+
+            // Logo
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
                 .foregroundStyle(.red)
                 .shadow(color: Color.red.opacity(glow), radius: 20)
                 .scaleEffect(x: scaleX, y: scaleY)
                 .rotationEffect(.degrees(rotation))
-                .offset(y: offsetY)
                 .opacity(opacity)
-                .overlay(
-                    Text("JhurgenX")
-                        .font(.system(size: 52, weight: .heavy, design: .monospaced))
-                        .foregroundStyle(Color.white.opacity(glitch ? 0.35 : 0))
-                        .offset(x: glitch ? -3 : 0, y: glitch ? 2 : 0)
-                        .blendMode(.screen)
-                )
+
+            // Punto de luz orbitando
+            Circle()
+                .fill(Color.red)
+                .frame(width: 6, height: 6)
+                .shadow(color: .red, radius: 10)
+                .offset(x: 110 * cos(orbitAngle), y: 110 * sin(orbitAngle))
         }
         .onAppear {
             playIntroSound()
-            pulse = true
+            withAnimation(.easeOut(duration: 0.9)) { opacity = 1 }
 
-            withAnimation(.easeOut(duration: 0.35)) {
-                opacity = 1
-            }
-
-            // Caída + giro + estiramiento plástico
-            withAnimation(.interpolatingSpring(stiffness: 100, damping: 9)) {
-                scaleX = 1.30
-                scaleY = 0.72
+            withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                scaleX = 1.25
+                scaleY = 0.75
                 rotation = 0
-                offsetY = 0
             }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                withAnimation(.interpolatingSpring(stiffness: 100, damping: 9)) {
-                    scaleX = 0.82
-                    scaleY = 1.26
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                    scaleX = 0.85
+                    scaleY = 1.2
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.52) {
-                withAnimation(.interpolatingSpring(stiffness: 100, damping: 10)) {
-                    scaleX = 1.14
-                    scaleY = 0.90
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 10)) {
+                    scaleX = 1.08
+                    scaleY = 0.92
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.78) {
-                withAnimation(.interpolatingSpring(stiffness: 100, damping: 12)) {
-                    scaleX = 0.96
-                    scaleY = 1.05
-                }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                withAnimation(.interpolatingSpring(stiffness: 110, damping: 13)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 12)) {
                     scaleX = 1.0
                     scaleY = 1.0
                 }
             }
 
-            // Destellos glitch
-            for i in 0..<7 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.18) {
-                    withAnimation(.easeInOut(duration: 0.08)) { glitch.toggle() }
-                }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                glow = 0.95
             }
-            for i in 0..<5 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.35) {
-                    withAnimation(.easeInOut(duration: 0.12)) { flash.toggle() }
-                }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                ringScale = 1.05
+            }
+            withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) {
+                orbitAngle = .pi * 2
+            }
+            withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
+                scanY = 120
             }
 
-            withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { glow = 1.0 }
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-                onFinish()
-            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { onFinish() }
         }
     }
 
@@ -306,13 +297,38 @@ struct IntroSplashView: View {
     }
 }
 
+// Partículas finas de fondo para la intro
+private struct IntroParticles: View {
+    @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat)] = (0..<28).map { _ in
+        (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.002...0.002), vy: CGFloat.random(in: -0.002...0.002), size: CGFloat.random(in: 1.2...2.6))
+    }
+    private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
+    var body: some View {
+        Canvas { ctx, size in
+            for p in particles {
+                let r = CGRect(x: p.x * size.width - p.size / 2, y: p.y * size.height - p.size / 2, width: p.size, height: p.size)
+                ctx.fill(Path(ellipseIn: r), with: .color(.red.opacity(0.75)))
+            }
+        }
+        .onReceive(timer) { _ in
+            for i in 0..<particles.count {
+                particles[i].x += particles[i].vx
+                particles[i].y += particles[i].vy
+                if particles[i].x < 0 || particles[i].x > 1 { particles[i].vx *= -1 }
+                if particles[i].y < 0 || particles[i].y > 1 { particles[i].vy *= -1 }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
 final class IntroAudioHolder {
     static let shared = IntroAudioHolder()
     var player: AVAudioPlayer?
     private init() {}
 }
 
-// MARK: - LOGIN VIEW
+// MARK: - LOGIN
 struct VexxLoginView: View {
     @ObservedObject var manager: VexxAPIKeyManager
     @State private var inputKey = ""
@@ -415,7 +431,7 @@ private struct RedLoginBackdrop: View {
     }
 }
 
-// MARK: - FONDO DE PARTÍCULAS
+// MARK: - FONDO GENERAL
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 2.0...3.8), bright: i % 3 == 0)
@@ -549,7 +565,7 @@ private struct HeadTargetStage: View {
     }
 }
 
-// MARK: - MAIN CON INTRO UNA SOLA VEZ
+// MARK: - MAIN
 struct ContentView: View {
     @StateObject private var apiKeyManager = VexxAPIKeyManager()
     @State private var showIntro = true
