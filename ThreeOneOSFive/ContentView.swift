@@ -201,23 +201,40 @@ private struct HeadTargetStage: View {
 
                     if isOn {
                         Text("AIMBOT ACTIVE")
-                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
                             .foregroundStyle(.red)
-                            .position(x: w * 0.54, y: h * 0.08)
+                            .position(x: w * 0.54, y: h * 0.075)
 
-                        // Esquina superior izquierda
-                        Path { p in
-                            p.move(to: CGPoint(x: w * 0.46, y: h * 0.125))
-                            p.addLine(to: CGPoint(x: w * 0.46, y: h * 0.10))
-                            p.addLine(to: CGPoint(x: w * 0.49, y: h * 0.10))
-                        }.stroke(Color.red, lineWidth: 2)
+                        let topY = h * 0.105
+                        let bottomY = h * 0.245
+                        let leftX = w * 0.455
+                        let rightX = w * 0.625
+                        let arm: CGFloat = 0.030
+                        let lw: CGFloat = 2.5
 
-                        // Esquina superior derecha
                         Path { p in
-                            p.move(to: CGPoint(x: w * 0.62, y: h * 0.125))
-                            p.addLine(to: CGPoint(x: w * 0.62, y: h * 0.10))
-                            p.addLine(to: CGPoint(x: w * 0.59, y: h * 0.10))
-                        }.stroke(Color.red, lineWidth: 2)
+                            p.move(to: CGPoint(x: leftX, y: topY + h * arm))
+                            p.addLine(to: CGPoint(x: leftX, y: topY))
+                            p.addLine(to: CGPoint(x: leftX + w * arm, y: topY))
+                        }.stroke(Color.red, lineWidth: lw)
+
+                        Path { p in
+                            p.move(to: CGPoint(x: rightX, y: topY + h * arm))
+                            p.addLine(to: CGPoint(x: rightX, y: topY))
+                            p.addLine(to: CGPoint(x: rightX - w * arm, y: topY))
+                        }.stroke(Color.red, lineWidth: lw)
+
+                        Path { p in
+                            p.move(to: CGPoint(x: leftX, y: bottomY - h * arm))
+                            p.addLine(to: CGPoint(x: leftX, y: bottomY))
+                            p.addLine(to: CGPoint(x: leftX + w * arm, y: bottomY))
+                        }.stroke(Color.red, lineWidth: lw)
+
+                        Path { p in
+                            p.move(to: CGPoint(x: rightX, y: bottomY - h * arm))
+                            p.addLine(to: CGPoint(x: rightX, y: bottomY))
+                            p.addLine(to: CGPoint(x: rightX - w * arm, y: bottomY))
+                        }.stroke(Color.red, lineWidth: lw)
                     }
 
                     Button { onToggle() } label: {
