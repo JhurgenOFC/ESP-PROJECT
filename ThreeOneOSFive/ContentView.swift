@@ -392,8 +392,8 @@ private struct HeadTargetStage: View {
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
-                // Rojo más claro para los corchetes de AIMBOT ACTIVE
-                let bracketRed = Color(red: 1.0, green: 0.42, blue: 0.42)
+                // Mismo rojo que el resto de la interfaz
+                let bracketRed = Color.red
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
