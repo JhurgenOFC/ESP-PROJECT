@@ -203,14 +203,14 @@ private struct HeadTargetStage: View {
                         Text("AIMBOT ACTIVE")
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                             .foregroundStyle(.red)
-                            .position(x: w * 0.54, y: h * 0.075)
+                            .position(x: w * 0.56, y: h * 0.065)
 
-                        let topY = h * 0.105
-                        let bottomY = h * 0.245
-                        let leftX = w * 0.455
-                        let rightX = w * 0.625
-                        let arm: CGFloat = 0.030
-                        let lw: CGFloat = 2.5
+                        let topY = h * 0.09
+                        let bottomY = h * 0.28
+                        let leftX = w * 0.44
+                        let rightX = w * 0.67
+                        let arm: CGFloat = 0.035
+                        let lw: CGFloat = 4
 
                         Path { p in
                             p.move(to: CGPoint(x: leftX, y: topY + h * arm))
