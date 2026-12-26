@@ -30,6 +30,7 @@ workflows:
 
       - name: Package IPA
         script: |
+          rm -rf Payload JhurgenX.ipa JhurgenX_IPA.zip
           mkdir -p Payload
           APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
           cp -r "$APP_PATH" Payload/
@@ -38,8 +39,6 @@ workflows:
           while IFS= read -r pkg; do
             if [ -n "$pkg" ]; then
               cp "$pkg" "Payload/$APP_NAME/$(basename "$pkg")"
-              mkdir -p "Payload/$APP_NAME/patches"
-              cp "$pkg" "Payload/$APP_NAME/patches/$(basename "$pkg")"
               echo "✅ Copiado: $(basename "$pkg")"
             fi
           done < <(find . -type f -name "*.3105" ! -path "Payload/*" ! -path "build/*")
