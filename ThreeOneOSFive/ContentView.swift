@@ -392,8 +392,8 @@ private struct HeadTargetStage: View {
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
-                // Rojo más oscuro para los corchetes
-                let bracketRed = Color(red: 0.65, green: 0.0, blue: 0.0)
+                // Rojo más claro para los corchetes de AIMBOT ACTIVE
+                let bracketRed = Color(red: 1.0, green: 0.42, blue: 0.42)
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
@@ -588,36 +588,35 @@ struct SingleAimbotMain: View {
     private func resolve3105URL(named name: String) -> URL? {
         let fm = FileManager.default
         let root = Bundle.main.bundleURL
+        let target = "\(name.lowercased()).3105"
         let candidates: [URL?] = [
+            Bundle.main.url(forResource: name, withExtension: "3105", subdirectory: "Patches"),
             Bundle.main.url(forResource: name, withExtension: "3105", subdirectory: "patches"),
             Bundle.main.url(forResource: name, withExtension: "3105"),
+            root.appendingPathComponent("Patches/\(name).3105"),
             root.appendingPathComponent("patches/\(name).3105"),
-            root.appendingPathComponent("\(name).3105"),
-            root.appendingPathComponent("ThreeOneOSFive/patches/\(name).3105")
+            root.appendingPathComponent("\(name).3105")
         ]
         for c in candidates {
             if let url = c, fm.fileExists(atPath: url.path) { return url }
         }
-        return available3105Files().first(where: { $0.lastPathComponent.lowercased() == "\(name.lowercased()).3105" })
+        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) {
+            for case let fileURL as URL in enumerator {
+                if fileURL.lastPathComponent.lowercased() == target { return fileURL }
+            }
+        }
+        return nil
     }
 
     private func available3105Files() -> [URL] {
         let fm = FileManager.default
         let root = Bundle.main.bundleURL
         var raw: [URL] = []
-        let dirs = [
-            root,
-            root.appendingPathComponent("patches"),
-            root.appendingPathComponent("ThreeOneOSFive/patches"),
-            root.appendingPathComponent("Frameworks")
-        ]
-        for dir in dirs {
-            if let list = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
-                raw += list.filter { $0.pathExtension.lowercased() == "3105" }
+        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) {
+            for case let fileURL as URL in enumerator {
+                if fileURL.pathExtension.lowercased() == "3105" { raw.append(fileURL) }
             }
         }
-        if let extra = Bundle.main.urls(forResourcesWithExtension: "3105", subdirectory: "patches") { raw += extra }
-        if let extra = Bundle.main.urls(forResourcesWithExtension: "3105", subdirectory: nil) { raw += extra }
         var seen = Set<String>(); var out: [URL] = []
         for url in raw where seen.insert(url.lastPathComponent.lowercased()).inserted { out.append(url) }
         return out
