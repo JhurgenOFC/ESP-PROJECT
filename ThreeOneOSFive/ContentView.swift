@@ -188,12 +188,11 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
-                    .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                        .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
@@ -201,15 +200,24 @@ private struct HeadTargetStage: View {
                     }.position(x: w * 0.84, y: h * 0.14)
 
                     if isOn {
-                        ZStack {
-                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
-                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
-                            Circle().fill(Color.red).frame(width: 4, height: 4)
-                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
-                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
-                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        Text("AIMBOT ACTIVE")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.red)
+                            .position(x: w * 0.54, y: h * 0.08)
+
+                        // Esquina superior izquierda
+                        Path { p in
+                            p.move(to: CGPoint(x: w * 0.46, y: h * 0.125))
+                            p.addLine(to: CGPoint(x: w * 0.46, y: h * 0.10))
+                            p.addLine(to: CGPoint(x: w * 0.49, y: h * 0.10))
+                        }.stroke(Color.red, lineWidth: 2)
+
+                        // Esquina superior derecha
+                        Path { p in
+                            p.move(to: CGPoint(x: w * 0.62, y: h * 0.125))
+                            p.addLine(to: CGPoint(x: w * 0.62, y: h * 0.10))
+                            p.addLine(to: CGPoint(x: w * 0.59, y: h * 0.10))
+                        }.stroke(Color.red, lineWidth: 2)
                     }
 
                     Button { onToggle() } label: {
