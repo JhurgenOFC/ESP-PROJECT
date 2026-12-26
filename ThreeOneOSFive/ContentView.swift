@@ -168,7 +168,7 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH (LIMPIA + REBOTE PLÁSTICO)
+// MARK: - INTRO SPLASH (LIMPIA, SOLO UNA VEZ)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
@@ -177,20 +177,12 @@ struct IntroSplashView: View {
     @State private var rotation: Double = -360
     @State private var opacity: Double = 0
     @State private var glow: Double = 0.3
-    @State private var ringScale: CGFloat = 0.7
-    @State private var ringOpacity: Double = 0
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
                 .ignoresSafeArea()
-
-            Circle()
-                .stroke(Color.red.opacity(0.55), lineWidth: 1.2)
-                .frame(width: 230, height: 230)
-                .scaleEffect(ringScale)
-                .opacity(ringOpacity)
 
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
@@ -202,11 +194,7 @@ struct IntroSplashView: View {
         }
         .onAppear {
             playIntroSound()
-            withAnimation(.easeOut(duration: 0.4)) {
-                opacity = 1
-                ringOpacity = 1
-                ringScale = 1.0
-            }
+            withAnimation(.easeOut(duration: 0.5)) { opacity = 1 }
             withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
                 scaleX = 1.25
                 scaleY = 0.75
@@ -444,7 +432,7 @@ struct VexxHeader: View {
     }
 }
 
-// MARK: - IMAGEN SIN CÍRCULO AIMBOT ACTIVE
+// MARK: - IMAGEN CON EL CUADRO GRANDE + ESTIRADA COMO ANTES (SIN CÍRCULO AIMBOT ACTIVE)
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -457,9 +445,15 @@ private struct HeadTargetStage: View {
     var body: some View {
         ZStack {
             if let uiImg = loadedImage {
-                Image(uiImage: uiImg).resizable().scaledToFit()
+                Image(uiImage: uiImg)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(x: 1.25, y: 1.0, anchor: .center)
             } else {
-                Image("HeadTargetOverlay").resizable().scaledToFit()
+                Image("HeadTargetOverlay")
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(x: 1.25, y: 1.0, anchor: .center)
             }
 
             GeometryReader { geo in
