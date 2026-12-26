@@ -206,11 +206,11 @@ private struct HeadTargetStage: View {
                             .position(x: w * 0.56, y: h * 0.065)
 
                         let topY = h * 0.09
-                        let bottomY = h * 0.28
+                        let bottomY = h * 0.25
                         let leftX = w * 0.44
                         let rightX = w * 0.67
                         let arm: CGFloat = 0.035
-                        let lw: CGFloat = 4
+                        let lw: CGFloat = 3.2
 
                         Path { p in
                             p.move(to: CGPoint(x: leftX, y: topY + h * arm))
