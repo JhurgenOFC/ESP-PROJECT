@@ -168,7 +168,7 @@ final class VexxAPIKeyManager: ObservableObject {
     }
 }
 
-// MARK: - INTRO SPLASH (CON EFECTO DE SALIDA + REBOTE PLÁSTICO)
+// MARK: - INTRO SPLASH (REBOTE PLÁSTICO + SALIDA)
 struct IntroSplashView: View {
     let onFinish: () -> Void
 
@@ -182,13 +182,9 @@ struct IntroSplashView: View {
 
     var body: some View {
         ZStack {
-            Color.black
-                .ignoresSafeArea()
-                .opacity(exiting ? 0 : 1)
-
+            Color.black.ignoresSafeArea().opacity(exiting ? 0 : 1)
             RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
-                .ignoresSafeArea()
-                .opacity(exiting ? 0 : 1)
+                .ignoresSafeArea().opacity(exiting ? 0 : 1)
 
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
@@ -227,15 +223,10 @@ struct IntroSplashView: View {
             }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glow = 0.9 }
 
-            // Salida después de 1.8s
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
                 exiting = true
-                withAnimation(.easeInOut(duration: 0.45)) {
-                    exitScale = 1.6
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                    onFinish()
-                }
+                withAnimation(.easeInOut(duration: 0.45)) { exitScale = 1.6 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onFinish() }
             }
         }
     }
@@ -447,7 +438,7 @@ struct VexxHeader: View {
     }
 }
 
-// MARK: - IMAGEN CON CÍRCULO AIMBOT ACTIVE RESTAURADO + ESTIRADA
+// MARK: - IMAGEN RESTAURADA CON AIMBOT ACTIVE + CORCHETES + RECTÁNGULO
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -477,12 +468,11 @@ private struct HeadTargetStage: View {
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                 let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let targetCenter = CGPoint(x: w * 0.54, y: h * 0.135)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
-                    .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                        .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
@@ -490,15 +480,34 @@ private struct HeadTargetStage: View {
                     }.position(x: w * 0.84, y: h * 0.14)
 
                     if isOn {
-                        ZStack {
-                            Circle().fill(Color.red.opacity(0.15)).frame(width: w * 0.18, height: w * 0.18)
-                                .overlay(Circle().stroke(Color.red.opacity(0.8), lineWidth: 1.5))
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: w * 0.22, height: 1.5)
-                            Rectangle().fill(Color.red.opacity(0.9)).frame(width: 1.5, height: w * 0.22)
-                            Circle().fill(Color.red).frame(width: 4, height: 4)
-                            Text("AIMBOT ACTIVE").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.red)
-                                .offset(x: -(w * 0.18 / 2) - 35, y: 0)
-                        }.position(targetCenter).transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        // Cuadro rojo translúcido en el pecho
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.red.opacity(0.22))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.red.opacity(0.75), lineWidth: 1.2))
+                            .frame(width: w * 0.16, height: h * 0.09)
+                            .position(x: w * 0.54, y: h * 0.30)
+
+                        // Corchetes encima de la cabeza
+                        VStack(spacing: 4) {
+                            Text("AIMBOT ACTIVE")
+                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.red)
+                                .offset(y: -4)
+                        }
+                        .position(x: w * 0.53, y: h * 0.085)
+
+                        // Corchetes izquierdo y derecho
+                        Path { p in
+                            p.move(to: CGPoint(x: w * 0.44, y: h * 0.12))
+                            p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.09))
+                            p.addLine(to: CGPoint(x: w * 0.47, y: h * 0.09))
+                        }.stroke(Color.red, lineWidth: 2)
+
+                        Path { p in
+                            p.move(to: CGPoint(x: w * 0.62, y: h * 0.12))
+                            p.addLine(to: CGPoint(x: w * 0.62, y: h * 0.09))
+                            p.addLine(to: CGPoint(x: w * 0.59, y: h * 0.09))
+                        }.stroke(Color.red, lineWidth: 2)
                     }
 
                     Button { onToggle() } label: {
@@ -550,9 +559,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .onAppear {
-            if !AimbotGuardStrings.allValid { blocked = true }
-        }
+        .onAppear { if !AimbotGuardStrings.allValid { blocked = true } }
     }
 }
 
