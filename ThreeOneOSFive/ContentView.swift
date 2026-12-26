@@ -233,10 +233,22 @@ private struct HeadTargetStage: View {
 
 struct ContentView: View {
     @State private var blocked = false
+    @State private var showIntro = !UserDefaults.standard.bool(forKey: "introShown")
+
     var body: some View {
         ZStack {
-            if blocked { Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.red)) }
-            else { SingleAimbotMain().preferredColorScheme(.dark) }
+            if blocked {
+                Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.red))
+            } else if showIntro {
+                IntroSplashView {
+                    UserDefaults.standard.set(true, forKey: "introShown")
+                    withAnimation(.easeInOut(duration: 0.35)) { showIntro = false }
+                }
+                .transition(.opacity)
+                .zIndex(3)
+            } else {
+                SingleAimbotMain().preferredColorScheme(.dark)
+            }
         }
         .onAppear { if !AimbotGuardStrings.allValid { blocked = true } }
     }
@@ -381,4 +393,95 @@ struct SingleAimbotMain: View {
         func attempt(_ i: Int) { guard i < schemes.count, let url = URL(string: schemes[i]) else { return }; UIApplication.shared.open(url, options: [:]) { ok in if !ok { attempt(i + 1) } } }
         attempt(0)
     }
+}
+
+// MARK: - INTRO SPLASH
+struct IntroSplashView: View {
+    let onFinish: () -> Void
+
+    @State private var scaleX: CGFloat = 0.2
+    @State private var scaleY: CGFloat = 0.2
+    @State private var rotation: Double = -360
+    @State private var opacity: Double = 0
+    @State private var glow: Double = 0.3
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
+                .ignoresSafeArea()
+
+            Text("JhurgenX")
+                .font(.system(size: 52, weight: .heavy, design: .monospaced))
+                .foregroundStyle(.red)
+                .shadow(color: Color.red.opacity(glow), radius: 18)
+                .scaleEffect(x: scaleX, y: scaleY)
+                .rotationEffect(.degrees(rotation))
+                .opacity(opacity)
+        }
+        .onAppear {
+            playIntroSound()
+            withAnimation(.easeOut(duration: 0.5)) { opacity = 1 }
+            withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                scaleX = 1.25
+                scaleY = 0.75
+                rotation = 0
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 8)) {
+                    scaleX = 0.85
+                    scaleY = 1.2
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 10)) {
+                    scaleX = 1.08
+                    scaleY = 0.92
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) {
+                withAnimation(.interpolatingSpring(stiffness: 120, damping: 12)) {
+                    scaleX = 1.0
+                    scaleY = 1.0
+                }
+            }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glow = 0.9 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { onFinish() }
+        }
+    }
+
+    private func playIntroSound() {
+        guard let url = resolveIntroURL() else { return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, options: [.mixWithOthers])
+            try session.setActive(true)
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.volume = 1.0
+            player.prepareToPlay()
+            player.play()
+            IntroAudioHolder.shared.player = player
+        } catch { }
+    }
+
+    private func resolveIntroURL() -> URL? {
+        let fm = FileManager.default
+        let root = Bundle.main.bundleURL
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "i", withExtension: "mp3"),
+            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voice"),
+            Bundle.main.url(forResource: "i", withExtension: "mp3", subdirectory: "voices"),
+            root.appendingPathComponent("i.mp3"),
+            root.appendingPathComponent("voice/i.mp3"),
+            root.appendingPathComponent("voices/i.mp3")
+        ]
+        for c in candidates { if let url = c, fm.fileExists(atPath: url.path) { return url } }
+        return nil
+    }
+}
+
+final class IntroAudioHolder {
+    static let shared = IntroAudioHolder()
+    var player: AVAudioPlayer?
+    private init() {}
 }
