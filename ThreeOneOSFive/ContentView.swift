@@ -180,7 +180,7 @@ final class VexxAPIKeyManager: ObservableObject {
 }
 
 private struct TelegramPlaneIcon: View {
-    var color: Color = .red
+    var color: Color = .white
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width; let h = geo.size.height
@@ -202,7 +202,7 @@ struct RedParticleBackground: View {
     private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color.black, Color(red: 0.12, green: 0.0, blue: 0.0), Color.black], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color.black, Color.black, Color.black], startPoint: .top, endPoint: .bottom)
             Canvas { context, size in
                 let maxDist: CGFloat = 115
                 for i in 0..<particles.count {
@@ -212,11 +212,11 @@ struct RedParticleBackground: View {
                         let dist = hypot(p1.x - p2.x, p1.y - p2.y)
                         if dist < maxDist {
                             var path = Path(); path.move(to: p1); path.addLine(to: p2)
-                            context.stroke(path, with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)), lineWidth: 0.8)
+                            context.stroke(path, with: .color(Color.white.opacity((1.0 - dist / maxDist) * 0.30)), lineWidth: 0.8)
                         }
                     }
                     let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
-                    let dotColor = particles[i].bright ? Color(red: 1.0, green: 0.2, blue: 0.2).opacity(0.95) : Color.red.opacity(0.85)
+                    let dotColor = particles[i].bright ? Color.white.opacity(0.95) : Color.white.opacity(0.65)
                     context.fill(Path(ellipseIn: rect), with: .color(dotColor))
                 }
             }
@@ -240,12 +240,12 @@ struct GlassText: View {
         ZStack {
             Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5).foregroundStyle(Color.black).offset(x: 2, y: 2)
             Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
-                .foregroundStyle(LinearGradient(colors: [Color(red: 1.0, green: 0.3, blue: 0.3), Color(red: 0.8, green: 0.0, blue: 0.0)], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(LinearGradient(colors: [Color.white, Color.gray], startPoint: .top, endPoint: .bottom))
             Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
                 .foregroundStyle(LinearGradient(gradient: Gradient(colors: [.clear, .white.opacity(0.9), .clear]), startPoint: UnitPoint(x: phase, y: 0.5), endPoint: UnitPoint(x: phase + 0.3, y: 0.5)))
                 .mask(Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5))
         }
-        .shadow(color: Color.red.opacity(0.6), radius: 8).minimumScaleFactor(0.5).lineLimit(1)
+        .shadow(color: Color.white.opacity(0.35), radius: 8).minimumScaleFactor(0.5).lineLimit(1)
         .onAppear { withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) { phase = 1.3 } }
     }
 }
@@ -255,8 +255,8 @@ struct VexxHeader: View {
         VStack(spacing: 6) {
             GlassText(text: AimbotGuardStrings.brand, size: 46)
             HStack(spacing: 6) {
-                Circle().fill(Color.green).frame(width: 6, height: 6).shadow(color: .green.opacity(0.8), radius: 4)
-                Text("SOPORTADO · iOS \(UIDevice.current.systemVersion)").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
+                Circle().fill(Color.white).frame(width: 6, height: 6).shadow(color: .white.opacity(0.8), radius: 4)
+                Text("SOPORTADO · iOS \(UIDevice.current.systemVersion)").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.85))
             }
         }
     }
@@ -276,8 +276,8 @@ struct VexxLoginView: View {
                 Spacer()
                 Text("JhurgenX")
                     .font(.system(size: 46, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(.red)
-                    .shadow(color: .red.opacity(0.85), radius: 10)
+                    .foregroundStyle(.white)
+                    .shadow(color: .white.opacity(0.55), radius: 10)
                     .minimumScaleFactor(0.5).lineLimit(1)
                 Text("SISTEMA DE LICENCIAS")
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
@@ -293,20 +293,20 @@ struct VexxLoginView: View {
                         .padding(.horizontal, 14)
                         .frame(height: 54)
                         .background(Color.black.opacity(0.85))
-                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 5))
+                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5).shadow(color: .white.opacity(0.5), radius: 5))
 
                     Button {
                         manager.submit(inputKey)
                     } label: {
                         HStack(spacing: 8) {
-                            if manager.isChecking { ProgressView().tint(.red) }
+                            if manager.isChecking { ProgressView().tint(.white) }
                             Text(manager.isChecking ? "VERIFICANDO…" : "VERIFICAR KEY")
                                 .font(.system(size: 17, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.red)
+                                .foregroundStyle(.white)
                         }
                         .frame(maxWidth: .infinity, minHeight: 58)
                         .background(Color.black.opacity(0.9))
-                        .overlay(Rectangle().stroke(Color.red, lineWidth: 1.5).shadow(color: .red.opacity(0.8), radius: 8))
+                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5).shadow(color: .white.opacity(0.5), radius: 8))
                     }
                     .buttonStyle(.plain)
                     .disabled(inputKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || manager.isChecking)
@@ -314,7 +314,7 @@ struct VexxLoginView: View {
                 .padding(.horizontal, 32)
 
                 HStack(spacing: 8) {
-                    Rectangle().fill(manager.isUnlocked ? Color.green : Color.red).frame(width: 8, height: 8).shadow(color: manager.isUnlocked ? .green : .red, radius: 4)
+                    Rectangle().fill(manager.isUnlocked ? Color.white : Color.gray).frame(width: 8, height: 8).shadow(color: manager.isUnlocked ? .white : .gray, radius: 4)
                     Text(manager.statusMessage)
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
                         .foregroundStyle(.white)
@@ -323,7 +323,7 @@ struct VexxLoginView: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .background(Color.black.opacity(0.85))
-                .overlay(Rectangle().stroke(Color.red.opacity(0.8), lineWidth: 1.5).shadow(color: .red.opacity(0.6), radius: 5))
+                .overlay(Rectangle().stroke(Color.white.opacity(0.7), lineWidth: 1.5).shadow(color: .white.opacity(0.4), radius: 5))
                 .padding(.horizontal, 32)
 
                 Spacer()
@@ -348,11 +348,11 @@ private struct RedLoginBackdrop: View {
                     let dist = hypot(p1.x - p2.x, p1.y - p2.y)
                     if dist < maxDist {
                         var path = Path(); path.move(to: p1); path.addLine(to: p2)
-                        context.stroke(path, with: .color(Color.red.opacity((1.0 - dist / maxDist) * 0.38)), lineWidth: 0.8)
+                        context.stroke(path, with: .color(Color.white.opacity((1.0 - dist / maxDist) * 0.30)), lineWidth: 0.8)
                     }
                 }
                 let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
-                context.fill(Path(ellipseIn: rect), with: .color(.red.opacity(0.85)))
+                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.65)))
             }
         }
         .onReceive(timer) { _ in
@@ -397,21 +397,21 @@ private struct HeadTargetStage: View {
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
-                let bracketRed = Color.red
+                let bracketWhite = Color.white
 
                 ZStack {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
-                        .stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                        .stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
-                        Rectangle().fill(Color.red).frame(width: 50, height: 1.5)
+                        Rectangle().fill(Color.white).frame(width: 50, height: 1.5)
                     }.position(x: w * 0.84, y: h * 0.14)
 
                     if isOn {
                         Text("AIMBOT ACTIVE")
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .foregroundStyle(bracketRed)
+                            .foregroundStyle(bracketWhite)
                             .position(x: w * 0.56, y: h * 0.065)
 
                         let topY = h * 0.09
@@ -425,35 +425,35 @@ private struct HeadTargetStage: View {
                             p.move(to: CGPoint(x: leftX, y: topY + h * arm))
                             p.addLine(to: CGPoint(x: leftX, y: topY))
                             p.addLine(to: CGPoint(x: leftX + w * arm, y: topY))
-                        }.stroke(bracketRed, lineWidth: lw)
+                        }.stroke(bracketWhite, lineWidth: lw)
 
                         Path { p in
                             p.move(to: CGPoint(x: rightX, y: topY + h * arm))
                             p.addLine(to: CGPoint(x: rightX, y: topY))
                             p.addLine(to: CGPoint(x: rightX - w * arm, y: topY))
-                        }.stroke(bracketRed, lineWidth: lw)
+                        }.stroke(bracketWhite, lineWidth: lw)
 
                         Path { p in
                             p.move(to: CGPoint(x: leftX, y: bottomY - h * arm))
                             p.addLine(to: CGPoint(x: leftX, y: bottomY))
                             p.addLine(to: CGPoint(x: leftX + w * arm, y: bottomY))
-                        }.stroke(bracketRed, lineWidth: lw)
+                        }.stroke(bracketWhite, lineWidth: lw)
 
                         Path { p in
                             p.move(to: CGPoint(x: rightX, y: bottomY - h * arm))
                             p.addLine(to: CGPoint(x: rightX, y: bottomY))
                             p.addLine(to: CGPoint(x: rightX - w * arm, y: bottomY))
-                        }.stroke(bracketRed, lineWidth: lw)
+                        }.stroke(bracketWhite, lineWidth: lw)
                     }
 
                     Button { onToggle() } label: {
                         HStack(spacing: 5) {
-                            if isBusy { ProgressView().scaleEffect(0.75).tint(.red) }
+                            if isBusy { ProgressView().scaleEffect(0.75).tint(.white) }
                             else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
-                        .background(isOn ? Color.red.opacity(0.32) : Color.black.opacity(0.82))
-                        .overlay(Rectangle().stroke(isOn ? Color.red.opacity(0.95) : Color.red.opacity(0.6), lineWidth: 1.5))
+                        .background(isOn ? Color.white.opacity(0.25) : Color.black.opacity(0.82))
+                        .overlay(Rectangle().stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.6), lineWidth: 1.5))
                     }.buttonStyle(.plain).disabled(isBusy).position(boxCenter)
                 }
             }
@@ -461,7 +461,7 @@ private struct HeadTargetStage: View {
         }
         .frame(maxHeight: 460)
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.red.opacity(0.85) : Color.red.opacity(0.35), lineWidth: 1.2))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.35), lineWidth: 1.2))
     }
 }
 
@@ -473,7 +473,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if blocked {
-                Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.red))
+                Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.white))
             } else if showIntro {
                 IntroSplashView {
                     UserDefaults.standard.set(true, forKey: "introShown")
@@ -498,7 +498,7 @@ struct SingleAimbotMain: View {
     @State private var isOn = false
     @State private var isBusy = false
     @State private var statusText = "LISTO"
-    private let dimBorder = Color.red.opacity(0.45)
+    private let dimBorder = Color.white.opacity(0.45)
     private let cardFill = Color.black.opacity(0.68)
     private let cacheKey = "single.aimbot.project.id"
 
@@ -514,13 +514,13 @@ struct SingleAimbotMain: View {
                 Spacer(minLength: 0)
 
                 Button { openFF() } label: {
-                    Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.red)
+                    Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 16).background(cardFill)
                         .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
                 }.buttonStyle(.plain).disabled(isBusy).padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
-                    Rectangle().fill(isOn ? Color.red : Color.black).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.red, lineWidth: 1))
+                    Rectangle().fill(isOn ? Color.white : Color.black).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.white, lineWidth: 1))
                     Text(statusText).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white).lineLimit(2)
                     Spacer()
                 }
@@ -651,13 +651,13 @@ struct IntroSplashView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            RadialGradient(colors: [Color.red.opacity(0.18), Color.black], center: .center, startRadius: 5, endRadius: 420)
+            RadialGradient(colors: [Color.white.opacity(0.10), Color.black], center: .center, startRadius: 5, endRadius: 420)
                 .ignoresSafeArea()
 
             Text("JhurgenX")
                 .font(.system(size: 52, weight: .heavy, design: .monospaced))
-                .foregroundStyle(.red)
-                .shadow(color: Color.red.opacity(glow), radius: 18)
+                .foregroundStyle(.white)
+                .shadow(color: Color.white.opacity(glow), radius: 18)
                 .scaleEffect(x: scaleX, y: scaleY)
                 .rotationEffect(.degrees(rotation))
                 .opacity(opacity)
