@@ -202,7 +202,12 @@ struct RedParticleBackground: View {
     private let timer = Timer.publish(every: 0.03, on: .main, in: .common).autoconnect()
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color.black, Color.black, Color.black], startPoint: .top, endPoint: .bottom)
+            Color.black.ignoresSafeArea()
+            Image("BgOverlay")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+                .opacity(0.25)
             Canvas { context, size in
                 let maxDist: CGFloat = 115
                 for i in 0..<particles.count {
@@ -238,14 +243,14 @@ struct GlassText: View {
     @State private var phase: CGFloat = -1.0
     var body: some View {
         ZStack {
-            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5).foregroundStyle(Color.black).offset(x: 2, y: 2)
-            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
-                .foregroundStyle(LinearGradient(colors: [Color.white, Color.gray], startPoint: .top, endPoint: .bottom))
-            Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5)
+            Text(text).font(.system(size: size, weight: .black, design: .rounded)).tracking(2.5).foregroundStyle(Color.black).offset(x: 2, y: 2)
+            Text(text).font(.system(size: size, weight: .black, design: .rounded)).tracking(2.5)
+                .foregroundStyle(LinearGradient(colors: [Color.white, Color.gray.opacity(0.85)], startPoint: .top, endPoint: .bottom))
+            Text(text).font(.system(size: size, weight: .black, design: .rounded)).tracking(2.5)
                 .foregroundStyle(LinearGradient(gradient: Gradient(colors: [.clear, .white.opacity(0.9), .clear]), startPoint: UnitPoint(x: phase, y: 0.5), endPoint: UnitPoint(x: phase + 0.3, y: 0.5)))
-                .mask(Text(text).font(.system(size: size, weight: .black, design: .monospaced)).tracking(1.5))
+                .mask(Text(text).font(.system(size: size, weight: .black, design: .rounded)).tracking(2.5))
         }
-        .shadow(color: Color.white.opacity(0.35), radius: 8).minimumScaleFactor(0.5).lineLimit(1)
+        .shadow(color: Color.white.opacity(0.35), radius: 10).minimumScaleFactor(0.5).lineLimit(1)
         .onAppear { withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) { phase = 1.3 } }
     }
 }
@@ -253,10 +258,12 @@ struct GlassText: View {
 struct VexxHeader: View {
     var body: some View {
         VStack(spacing: 6) {
-            GlassText(text: AimbotGuardStrings.brand, size: 46)
+            GlassText(text: AimbotGuardStrings.brand, size: 48)
             HStack(spacing: 6) {
                 Circle().fill(Color.white).frame(width: 6, height: 6).shadow(color: .white.opacity(0.8), radius: 4)
-                Text("SOPORTADO · iOS \(UIDevice.current.systemVersion)").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.85))
+                Text("SOPORTADO · iOS \(UIDevice.current.systemVersion)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
     }
@@ -270,30 +277,39 @@ struct VexxLoginView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+            Image("BgOverlay")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+                .opacity(0.18)
             RedLoginBackdrop().ignoresSafeArea()
 
             VStack(spacing: 16) {
                 Spacer()
                 Text("JhurgenX")
-                    .font(.system(size: 46, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 48, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
-                    .shadow(color: .white.opacity(0.55), radius: 10)
+                    .shadow(color: .white.opacity(0.55), radius: 12)
                     .minimumScaleFactor(0.5).lineLimit(1)
                 Text("SISTEMA DE LICENCIAS")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .tracking(2)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .tracking(3)
 
                 VStack(spacing: 12) {
                     TextField("Pega tu key aquí", text: $inputKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled(true)
-                        .font(.system(size: 15, weight: .medium, design: .monospaced))
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .frame(height: 54)
                         .background(Color.black.opacity(0.85))
-                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5).shadow(color: .white.opacity(0.5), radius: 5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(Color.white, lineWidth: 1.5)
+                                .shadow(color: .white.opacity(0.45), radius: 6)
+                        )
 
                     Button {
                         manager.submit(inputKey)
@@ -301,12 +317,16 @@ struct VexxLoginView: View {
                         HStack(spacing: 8) {
                             if manager.isChecking { ProgressView().tint(.white) }
                             Text(manager.isChecking ? "VERIFICANDO…" : "VERIFICAR KEY")
-                                .font(.system(size: 17, weight: .bold, design: .monospaced))
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
                         }
                         .frame(maxWidth: .infinity, minHeight: 58)
                         .background(Color.black.opacity(0.9))
-                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5).shadow(color: .white.opacity(0.5), radius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(Color.white, lineWidth: 1.5)
+                                .shadow(color: .white.opacity(0.45), radius: 8)
+                        )
                     }
                     .buttonStyle(.plain)
                     .disabled(inputKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || manager.isChecking)
@@ -316,14 +336,18 @@ struct VexxLoginView: View {
                 HStack(spacing: 8) {
                     Rectangle().fill(manager.isUnlocked ? Color.white : Color.gray).frame(width: 8, height: 8).shadow(color: manager.isUnlocked ? .white : .gray, radius: 4)
                     Text(manager.statusMessage)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .lineLimit(3)
                     Spacer()
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .background(Color.black.opacity(0.85))
-                .overlay(Rectangle().stroke(Color.white.opacity(0.7), lineWidth: 1.5).shadow(color: .white.opacity(0.4), radius: 5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(Color.white.opacity(0.7), lineWidth: 1.5)
+                        .shadow(color: .white.opacity(0.35), radius: 5)
+                )
                 .padding(.horizontal, 32)
 
                 Spacer()
@@ -393,7 +417,7 @@ private struct HeadTargetStage: View {
                 let h = geo.size.height
 
                 let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
-                let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
+                let boxSize = CGSize(width: max(74, w * 0.24), height: 36)
                 let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
                 let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
 
@@ -404,13 +428,13 @@ private struct HeadTargetStage: View {
                         .stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("AIMLOCK").font(.system(size: 10, weight: .regular, design: .monospaced)).foregroundStyle(.white).tracking(3)
-                        Rectangle().fill(Color.white).frame(width: 50, height: 1.5)
-                    }.position(x: w * 0.84, y: h * 0.14)
+                        Text("AIMLOCK").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.white).tracking(3)
+                        Rectangle().fill(Color.white).frame(width: 56, height: 1.5)
+                    }.position(x: w * 0.80, y: h * 0.14)
 
                     if isOn {
                         Text("AIMBOT ACTIVE")
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
                             .foregroundStyle(bracketWhite)
                             .position(x: w * 0.56, y: h * 0.065)
 
@@ -447,21 +471,28 @@ private struct HeadTargetStage: View {
                     }
 
                     Button { onToggle() } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 6) {
                             if isBusy { ProgressView().scaleEffect(0.75).tint(.white) }
-                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .heavy, design: .monospaced)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
+                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
                         .background(isOn ? Color.white.opacity(0.25) : Color.black.opacity(0.82))
-                        .overlay(Rectangle().stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.6), lineWidth: 1.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.6), lineWidth: 1.5)
+                        )
                     }.buttonStyle(.plain).disabled(isBusy).position(boxCenter)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
         .frame(maxHeight: 460)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.35), lineWidth: 1.2))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.35), lineWidth: 1.2))
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color.black.opacity(0.45))
+        )
     }
 }
 
@@ -473,7 +504,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if blocked {
-                Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .monospaced)).foregroundStyle(.white))
+                Color.black.ignoresSafeArea().overlay(Text("APP MODIFICADA").font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white))
             } else if showIntro {
                 IntroSplashView {
                     UserDefaults.standard.set(true, forKey: "introShown")
@@ -514,18 +545,24 @@ struct SingleAimbotMain: View {
                 Spacer(minLength: 0)
 
                 Button { openFF() } label: {
-                    Text(AimbotGuardStrings.openFreeFire).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    Text(AimbotGuardStrings.openFreeFire)
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 16).background(cardFill)
-                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(dimBorder, lineWidth: 1.5)
+                        )
                 }.buttonStyle(.plain).disabled(isBusy).padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
                     Rectangle().fill(isOn ? Color.white : Color.black).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.white, lineWidth: 1))
-                    Text(statusText).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white).lineLimit(2)
+                    Text(statusText).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white).lineLimit(2)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
-                .background(cardFill).overlay(Rectangle().stroke(dimBorder, lineWidth: 1.5))
+                .background(cardFill)
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(dimBorder, lineWidth: 1.5))
                 .padding(.horizontal, 22).padding(.bottom, 8)
             }
         }.task { syncState() }
@@ -655,7 +692,7 @@ struct IntroSplashView: View {
                 .ignoresSafeArea()
 
             Text("JhurgenX")
-                .font(.system(size: 52, weight: .heavy, design: .monospaced))
+                .font(.system(size: 54, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .shadow(color: Color.white.opacity(glow), radius: 18)
                 .scaleEffect(x: scaleX, y: scaleY)
