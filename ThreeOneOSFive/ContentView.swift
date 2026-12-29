@@ -195,22 +195,23 @@ private struct TelegramPlaneIcon: View {
     }
 }
 
-// MARK: - MARCO LUMINOSO ANIMADO ("CULEBRA")
+// MARK: - MARCO CON LUZ CIRCULAR INFINITA
 struct AnimatedGlowBorder: View {
     var cornerRadius: CGFloat = 16
     var lineWidth: CGFloat = 1.6
     var active: Bool
-    @State private var phase: CGFloat = 0
 
     var body: some View {
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            let angle = (t * 0.45).truncatingRemainder(dividingBy: 1.0)
-            let start = UnitPoint(x: angle, y: 0)
-            let end = UnitPoint(x: angle + 0.28, y: 1)
+            let angle = (t * 0.9).truncatingRemainder(dividingBy: 360)
+            let center = UnitPoint(x: 0.5, y: 0.5)
+            let start = UnitPoint(x: 0.5 + cos(angle) * 0.7, y: 0.5 + sin(angle) * 0.7)
+            let end = UnitPoint(x: 0.5 - cos(angle) * 0.7, y: 0.5 - sin(angle) * 0.7)
+
             let grad = LinearGradient(
                 colors: active
-                    ? [.clear, .white.opacity(0.95), .white.opacity(0.35), .clear]
+                    ? [.clear, .white.opacity(0.95), .white.opacity(0.25), .clear]
                     : [.clear, .white.opacity(0.35), .clear],
                 startPoint: start,
                 endPoint: end
@@ -426,9 +427,9 @@ private struct HeadTargetStage: View {
                 let w = geo.size.width
                 let h = geo.size.height
 
-                // Corchetes centrados en la cabeza con la misma distancia
-                let centerX = w * 0.55
-                let centerY = h * 0.21
+                // Corchetes centrados en la cabeza, un poco más abajo y a la derecha
+                let centerX = w * 0.58
+                let centerY = h * 0.25
                 let halfW = w * 0.10
                 let halfH = h * 0.075
                 let arm: CGFloat = 0.032
@@ -436,16 +437,15 @@ private struct HeadTargetStage: View {
                 let bracketWhite = Color.white
 
                 ZStack {
-                    // Línea corta hacia el recuadro AIMBOT
+                    // Línea corta desde el cuadro AIMBOT hacia el corchete inferior izquierdo
                     let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
                     let boxSize = CGSize(width: max(74, w * 0.24), height: 34)
                     let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                    let lineEnd = CGPoint(x: centerX - halfW - 6, y: centerY + halfH * 0.2)
+                    let lineEnd = CGPoint(x: centerX - halfW - 4, y: centerY + halfH + 4)
 
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
                         .stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
 
-                    // AIMLOCK con un poco más de grosor
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK")
                             .font(.system(size: 10, weight: .medium))
@@ -503,7 +503,6 @@ private struct HeadTargetStage: View {
                         .frame(width: boxSize.width, height: boxSize.height)
                         .background(isOn ? Color.white.opacity(0.22) : Color.black.opacity(0.82))
                         .overlay(Rectangle().stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.55), lineWidth: 1.1))
-                        .rotationEffect(.degrees(-6))
                     }.buttonStyle(.plain).disabled(isBusy).position(boxCenter)
                 }
             }
@@ -580,7 +579,6 @@ struct SingleAimbotMain: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
-                .rotationEffect(.degrees(-1.8))
                 .padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
@@ -591,7 +589,6 @@ struct SingleAimbotMain: View {
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
                 .background(cardFill)
                 .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
-                .rotationEffect(.degrees(1.2))
                 .padding(.horizontal, 22).padding(.bottom, 8)
             }
         }.task { syncState() }
