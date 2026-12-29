@@ -195,6 +195,34 @@ private struct TelegramPlaneIcon: View {
     }
 }
 
+// MARK: - MARCO LUMINOSO ANIMADO ("CULEBRA")
+struct AnimatedGlowBorder: View {
+    var cornerRadius: CGFloat = 16
+    var lineWidth: CGFloat = 1.6
+    var active: Bool
+    @State private var phase: CGFloat = 0
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let angle = (t * 0.45).truncatingRemainder(dividingBy: 1.0)
+            let start = UnitPoint(x: angle, y: 0)
+            let end = UnitPoint(x: angle + 0.28, y: 1)
+            let grad = LinearGradient(
+                colors: active
+                    ? [.clear, .white.opacity(0.95), .white.opacity(0.35), .clear]
+                    : [.clear, .white.opacity(0.35), .clear],
+                startPoint: start,
+                endPoint: end
+            )
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .strokeBorder(grad, lineWidth: active ? lineWidth : lineWidth * 0.7)
+                .shadow(color: .white.opacity(active ? 0.55 : 0.2), radius: active ? 8 : 4)
+        }
+    }
+}
+
+// MARK: - FONDO
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 1.6...3.0), bright: i % 3 == 0)
@@ -386,69 +414,80 @@ private struct HeadTargetStage: View {
                 Image(uiImage: uiImg)
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
+                    .scaleEffect(x: 1.42, y: 1.10, anchor: .center)
             } else {
                 Image("HeadTargetOverlay")
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.30, y: 1.10, anchor: .center)
+                    .scaleEffect(x: 1.42, y: 1.10, anchor: .center)
             }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
 
-                let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
-                let boxSize = CGSize(width: max(68, w * 0.21), height: 34)
-                let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
-                let lineEnd = CGPoint(x: w * 0.48, y: h * 0.26)
-
+                // Corchetes centrados en la cabeza con la misma distancia
+                let centerX = w * 0.55
+                let centerY = h * 0.21
+                let halfW = w * 0.10
+                let halfH = h * 0.075
+                let arm: CGFloat = 0.032
+                let lw: CGFloat = 2.6
                 let bracketWhite = Color.white
 
                 ZStack {
-                    Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
-                        .stroke(isOn ? Color.white.opacity(0.9) : Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                    // Línea corta hacia el recuadro AIMBOT
+                    let boxCenter = CGPoint(x: w * 0.22, y: h * 0.45)
+                    let boxSize = CGSize(width: max(74, w * 0.24), height: 34)
+                    let lineStart = CGPoint(x: boxCenter.x + boxSize.width * 0.5, y: boxCenter.y)
+                    let lineEnd = CGPoint(x: centerX - halfW - 6, y: centerY + halfH * 0.2)
 
+                    Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
+                        .stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
+
+                    // AIMLOCK con un poco más de grosor
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AIMLOCK")
-                            .font(.system(size: 10, weight: .ultraLight))
+                            .font(.system(size: 10, weight: .medium))
                             .tracking(3)
-                            .foregroundStyle(.white.opacity(0.9))
-                        Rectangle().fill(Color.white.opacity(0.8)).frame(width: 50, height: 1.0)
-                    }.position(x: w * 0.84, y: h * 0.14)
+                            .foregroundStyle(.white.opacity(0.95))
+                        Rectangle().fill(Color.white.opacity(0.85)).frame(width: 52, height: 1.2)
+                    }.position(x: w * 0.83, y: h * 0.14)
 
                     if isOn {
                         Text("AIMBOT ACTIVE")
-                            .font(.system(size: 9, weight: .light))
-                            .tracking(2)
+                            .font(.system(size: 9, weight: .semibold))
+                            .tracking(1.8)
                             .foregroundStyle(bracketWhite)
-                            .position(x: w * 0.56, y: h * 0.105)
+                            .position(x: centerX, y: centerY - halfH - 14)
 
-                        let topY = h * 0.14
-                        let bottomY = h * 0.29
-                        let leftX = w * 0.44
-                        let rightX = w * 0.67
-                        let arm: CGFloat = 0.032
-                        let lw: CGFloat = 2.4
+                        let leftX = centerX - halfW
+                        let rightX = centerX + halfW
+                        let topY = centerY - halfH
+                        let bottomY = centerY + halfH
 
+                        // Superior Izquierdo
                         Path { p in
                             p.move(to: CGPoint(x: leftX, y: topY + h * arm))
                             p.addLine(to: CGPoint(x: leftX, y: topY))
                             p.addLine(to: CGPoint(x: leftX + w * arm, y: topY))
                         }.stroke(bracketWhite, lineWidth: lw)
 
+                        // Superior Derecho
                         Path { p in
                             p.move(to: CGPoint(x: rightX, y: topY + h * arm))
                             p.addLine(to: CGPoint(x: rightX, y: topY))
                             p.addLine(to: CGPoint(x: rightX - w * arm, y: topY))
                         }.stroke(bracketWhite, lineWidth: lw)
 
+                        // Inferior Izquierdo
                         Path { p in
                             p.move(to: CGPoint(x: leftX, y: bottomY - h * arm))
                             p.addLine(to: CGPoint(x: leftX, y: bottomY))
                             p.addLine(to: CGPoint(x: leftX + w * arm, y: bottomY))
                         }.stroke(bracketWhite, lineWidth: lw)
 
+                        // Inferior Derecho
                         Path { p in
                             p.move(to: CGPoint(x: rightX, y: bottomY - h * arm))
                             p.addLine(to: CGPoint(x: rightX, y: bottomY))
@@ -459,19 +498,26 @@ private struct HeadTargetStage: View {
                     Button { onToggle() } label: {
                         HStack(spacing: 5) {
                             if isBusy { ProgressView().scaleEffect(0.75).tint(.white) }
-                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .light)).tracking(1.5).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
+                            else { Text(isOn ? "\(AimbotGuardStrings.optionTitle) [ON]" : AimbotGuardStrings.optionTitle).font(.system(size: 11, weight: .medium)).tracking(1.4).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75) }
                         }
                         .frame(width: boxSize.width, height: boxSize.height)
-                        .background(isOn ? Color.white.opacity(0.20) : Color.black.opacity(0.82))
-                        .overlay(Rectangle().stroke(isOn ? Color.white.opacity(0.9) : Color.white.opacity(0.5), lineWidth: 1.0))
+                        .background(isOn ? Color.white.opacity(0.22) : Color.black.opacity(0.82))
+                        .overlay(Rectangle().stroke(isOn ? Color.white.opacity(0.95) : Color.white.opacity(0.55), lineWidth: 1.1))
+                        .rotationEffect(.degrees(-6))
                     }.buttonStyle(.plain).disabled(isBusy).position(boxCenter)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: isOn)
         }
         .frame(maxHeight: 440)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(isOn ? Color.white.opacity(0.75) : Color.white.opacity(0.28), lineWidth: 1.0))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            AnimatedGlowBorder(cornerRadius: 16, lineWidth: 1.6, active: isOn)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.white.opacity(0.15), lineWidth: 0.8)
+        )
     }
 }
 
@@ -528,9 +574,14 @@ struct SingleAimbotMain: View {
                         .font(.system(size: 14, weight: .light))
                         .tracking(1.5)
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 16).background(cardFill)
+                        .frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .background(cardFill)
                         .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
-                }.buttonStyle(.plain).disabled(isBusy).padding(.horizontal, 22)
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+                .rotationEffect(.degrees(-1.8))
+                .padding(.horizontal, 22)
 
                 HStack(spacing: 10) {
                     Rectangle().fill(isOn ? Color.white : Color.black).frame(width: 7, height: 7).overlay(Rectangle().stroke(Color.white.opacity(0.8), lineWidth: 0.8))
@@ -538,7 +589,9 @@ struct SingleAimbotMain: View {
                     Spacer()
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
-                .background(cardFill).overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
+                .background(cardFill)
+                .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
+                .rotationEffect(.degrees(1.2))
                 .padding(.horizontal, 22).padding(.bottom, 8)
             }
         }.task { syncState() }
