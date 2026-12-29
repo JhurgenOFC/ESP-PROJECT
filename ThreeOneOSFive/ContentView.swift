@@ -205,7 +205,6 @@ struct AnimatedGlowBorder: View {
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let angle = (t * 0.9).truncatingRemainder(dividingBy: 360)
-            let center = UnitPoint(x: 0.5, y: 0.5)
             let start = UnitPoint(x: 0.5 + cos(angle) * 0.7, y: 0.5 + sin(angle) * 0.7)
             let end = UnitPoint(x: 0.5 - cos(angle) * 0.7, y: 0.5 - sin(angle) * 0.7)
 
@@ -223,7 +222,7 @@ struct AnimatedGlowBorder: View {
     }
 }
 
-// MARK: - FONDO
+// MARK: - FONDO CON PARTÍCULAS SOLO AFUERA
 struct RedParticleBackground: View {
     @State private var particles: [(x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat, size: CGFloat, bright: Bool)] = (0..<42).map { i in
         (x: CGFloat.random(in: 0...1), y: CGFloat.random(in: 0...1), vx: CGFloat.random(in: -0.0012...0.0012), vy: CGFloat.random(in: -0.0012...0.0012), size: CGFloat.random(in: 1.6...3.0), bright: i % 3 == 0)
@@ -234,19 +233,24 @@ struct RedParticleBackground: View {
             Color.black.ignoresSafeArea()
             Canvas { context, size in
                 let maxDist: CGFloat = 115
+                let inner = CGRect(x: size.width * 0.055, y: size.height * 0.16, width: size.width * 0.89, height: size.height * 0.56)
+                func outside(_ p: CGPoint) -> Bool { !inner.contains(p) }
+
                 for i in 0..<particles.count {
                     let p1 = CGPoint(x: particles[i].x * size.width, y: particles[i].y * size.height)
                     for j in (i + 1)..<particles.count {
                         let p2 = CGPoint(x: particles[j].x * size.width, y: particles[j].y * size.height)
                         let dist = hypot(p1.x - p2.x, p1.y - p2.y)
-                        if dist < maxDist {
+                        if dist < maxDist && outside(p1) && outside(p2) {
                             var path = Path(); path.move(to: p1); path.addLine(to: p2)
                             context.stroke(path, with: .color(Color.white.opacity((1.0 - dist / maxDist) * 0.22)), lineWidth: 0.6)
                         }
                     }
-                    let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
-                    let dotColor = particles[i].bright ? Color.white.opacity(0.90) : Color.white.opacity(0.55)
-                    context.fill(Path(ellipseIn: rect), with: .color(dotColor))
+                    if outside(p1) {
+                        let rect = CGRect(x: p1.x - particles[i].size / 2, y: p1.y - particles[i].size / 2, width: particles[i].size, height: particles[i].size)
+                        let dotColor = particles[i].bright ? Color.white.opacity(0.90) : Color.white.opacity(0.55)
+                        context.fill(Path(ellipseIn: rect), with: .color(dotColor))
+                    }
                 }
             }
         }
@@ -400,6 +404,22 @@ private struct RedLoginBackdrop: View {
     }
 }
 
+// MARK: - BOTONES CON DISEÑO TECH (ESQUINAS CORTADAS)
+struct TechButtonShape: Shape {
+    var cut: CGFloat = 10
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + cut, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - cut))
+        p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + cut))
+        p.closeSubpath()
+        return p
+    }
+}
+
 private struct HeadTargetStage: View {
     let isOn: Bool
     let isBusy: Bool
@@ -411,23 +431,24 @@ private struct HeadTargetStage: View {
 
     var body: some View {
         ZStack {
+            Color.black
+
             if let uiImg = loadedImage {
                 Image(uiImage: uiImg)
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.42, y: 1.10, anchor: .center)
+                    .scaleEffect(x: 1.42, y: 1.16, anchor: .center)
             } else {
                 Image("HeadTargetOverlay")
                     .resizable()
                     .scaledToFit()
-                    .scaleEffect(x: 1.42, y: 1.10, anchor: .center)
+                    .scaleEffect(x: 1.42, y: 1.16, anchor: .center)
             }
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
 
-                // Corchetes centrados en la cabeza, un poco más abajo y a la derecha
                 let centerX = w * 0.58
                 let centerY = h * 0.25
                 let halfW = w * 0.10
@@ -446,13 +467,18 @@ private struct HeadTargetStage: View {
                     Path { path in path.move(to: lineStart); path.addLine(to: lineEnd) }
                         .stroke(isOn ? Color.white.opacity(0.85) : Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    // AIMLOCK arriba a la derecha (sin chocar con AIMBOT ACTIVE)
+                    VStack(alignment: .trailing, spacing: 4) {
                         Text("AIMLOCK")
                             .font(.system(size: 10, weight: .medium))
                             .tracking(3)
                             .foregroundStyle(.white.opacity(0.95))
                         Rectangle().fill(Color.white.opacity(0.85)).frame(width: 52, height: 1.2)
-                    }.position(x: w * 0.83, y: h * 0.14)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 18)
+                    .padding(.top, 14)
+                    .frame(maxHeight: .infinity, alignment: .top)
 
                     if isOn {
                         Text("AIMBOT ACTIVE")
@@ -569,13 +595,17 @@ struct SingleAimbotMain: View {
                 Spacer(minLength: 0)
 
                 Button { openFF() } label: {
-                    Text(AimbotGuardStrings.openFreeFire)
-                        .font(.system(size: 14, weight: .light))
-                        .tracking(1.5)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(cardFill)
-                        .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
+                    HStack(spacing: 10) {
+                        Circle().fill(Color.white).frame(width: 5, height: 5)
+                        Text(AimbotGuardStrings.openFreeFire)
+                            .font(.system(size: 14, weight: .light))
+                            .tracking(1.5)
+                            .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
+                    .background(cardFill)
+                    .overlay(TechButtonShape(cut: 10).stroke(dimBorder, lineWidth: 1.0))
+                    .clipShape(TechButtonShape(cut: 10))
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
@@ -588,7 +618,8 @@ struct SingleAimbotMain: View {
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 13)
                 .background(cardFill)
-                .overlay(Rectangle().stroke(dimBorder, lineWidth: 1.0))
+                .overlay(TechButtonShape(cut: 8).stroke(dimBorder, lineWidth: 1.0))
+                .clipShape(TechButtonShape(cut: 8))
                 .padding(.horizontal, 22).padding(.bottom, 8)
             }
         }.task { syncState() }
